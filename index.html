@@ -156,7 +156,7 @@
 
                 <!-- التنبيهات -->
                 <div class="card">
-                    <h3 style="margin-bottom:8px;">🔔 التنبيهات (الشهور المتأخرة والغياب)</h3>
+                    <h3 style="margin-bottom:8px;">🔔 التنبيهات (حسب النهار والشهر والغياب)</h3>
                     <div id="homeAlertsBox"></div>
                 </div>
 
@@ -707,34 +707,82 @@
             renderArchive(dipStudents);
         }
 
-        /* ---------------- التنبيهات (الشهور المتأخرة والغياب) ---------------- */
-        function getUnpaidPastMonths(student) {
-            if (!student.regDate) return [];
+        /* ---------------- التنبيهات (حسب النهار والشهر والمدة والغياب) ---------------- */
+        function getDueDateForMonth(year, monthIdx, preferredDay) {
+            const maxDay = new Date(year, monthIdx + 1, 0).getDate();
+            const safeDay = Math.min(Math.max(preferredDay, 1), maxDay);
+            return new Date(year, monthIdx, safeDay);
+        }
+
+        function formatElapsedDuration(monthsCount, extraDays) {
+            const mText = monthsCount > 0
+                ? (monthsCount === 1 ? "شهر" : monthsCount === 2 ? "شهرين" : `${monthsCount} شهور`)
+                : "";
+            const dText = extraDays > 0
+                ? (extraDays === 1 ? "يوم واحد" : extraDays === 2 ? "يومان" : `${extraDays} أيام`)
+                : "";
+            if (mText && dText) return `${mText} و${dText}`;
+            return mText || dText || "اليوم";
+        }
+
+        function getOverduePaymentInfo(student) {
+            if (!student.regDate || !/^\d{4}-\d{2}-\d{2}$/.test(student.regDate)) {
+                return null;
+            }
             const todayStr = getTodayStr();
-            const [nowY, nowM] = todayStr.split("-").map(n => parseInt(n, 10));
-            const currentYearMonthVal = nowY * 12 + (nowM - 1);
+            const todayDate = new Date(todayStr + "T00:00:00");
+            const regParts = student.regDate.split("-").map(n => parseInt(n, 10));
+            const regDay = regParts[2] || 1;
 
             const allCycleMonths = getStudentMonths(student.regDate);
             const paidMonths = Array.isArray(student.months) ? student.months : [];
-            const unpaidPast = [];
+            const overdueMonths = [];
+            let earliestDueDate = null;
 
             allCycleMonths.forEach(mStr => {
                 const parts = mStr.split(" ");
-                if (parts.length === 2) {
-                    const mName = parts[0];
-                    const mYear = parseInt(parts[1], 10);
-                    const mIdx = MONTH_NAMES.indexOf(mName);
-                    if (mIdx !== -1) {
-                        const mVal = mYear * 12 + mIdx;
-                        // الشهور التي حان أو فات وقتها حتى تاريخ اليوم ومازالت لم تُدفع
-                        if (mVal <= currentYearMonthVal && !paidMonths.includes(mStr)) {
-                            unpaidPast.push(mStr);
-                        }
+                if (parts.length !== 2) return;
+                const mIdx = MONTH_NAMES.indexOf(parts[0]);
+                const mYear = parseInt(parts[1], 10);
+                if (mIdx === -1 || Number.isNaN(mYear)) return;
+
+                // لا يُعتبر الشهر متأخراً حتى يصل أو يفوت موعد يوم التسجيل في ذلك الشهر
+                const dueDate = getDueDateForMonth(mYear, mIdx, regDay);
+                if (dueDate <= todayDate && !paidMonths.includes(mStr)) {
+                    overdueMonths.push(mStr);
+                    if (!earliestDueDate || dueDate < earliestDueDate) {
+                        earliestDueDate = dueDate;
                     }
                 }
             });
 
-            return unpaidPast;
+            if (overdueMonths.length === 0 || !earliestDueDate) {
+                return null;
+            }
+
+            // حساب المدة المنقضية منذ أقدم شهر غير مخلص (بالشهور والأيام)
+            let monthsDiff = (todayDate.getFullYear() - earliestDueDate.getFullYear()) * 12
+                + (todayDate.getMonth() - earliestDueDate.getMonth());
+            let anchorDate = new Date(
+                earliestDueDate.getFullYear(),
+                earliestDueDate.getMonth() + monthsDiff,
+                earliestDueDate.getDate()
+            );
+            if (anchorDate > todayDate) {
+                monthsDiff -= 1;
+                anchorDate = new Date(
+                    earliestDueDate.getFullYear(),
+                    earliestDueDate.getMonth() + Math.max(monthsDiff, 0),
+                    earliestDueDate.getDate()
+                );
+            }
+            const extraDays = Math.max(0, Math.floor((todayDate - anchorDate) / (1000 * 60 * 60 * 24)));
+            const durationLabel = formatElapsedDuration(Math.max(monthsDiff, 0), extraDays);
+
+            return {
+                months: overdueMonths,
+                durationLabel
+            };
         }
 
         function getMaxConsecutiveAbsences(studentId) {
@@ -758,12 +806,12 @@
             const alertItems = [];
 
             active.forEach(s => {
-                const unpaidPastMonths = getUnpaidPastMonths(s);
-                if (unpaidPastMonths.length > 0) {
+                const overdueInfo = getOverduePaymentInfo(s);
+                if (overdueInfo) {
                     alertItems.push({
                         name: s.name,
                         phone: s.phone,
-                        msg: `ما مخلصش (${unpaidPastMonths.length}) شهور: ${unpaidPastMonths.join(" • ")}`
+                        msg: `ما مخلصش (${overdueInfo.months.join(" • ")}) — فاتو ${overdueInfo.durationLabel}`
                     });
                 }
                 const streak = getMaxConsecutiveAbsences(s.id);
@@ -777,7 +825,7 @@
             });
 
             if (alertItems.length === 0) {
-                alertsBox.innerHTML = `<p style="font-size:0.84rem; color:#666;">ما كاين حتى تنبيه حالياً (كلشي مخلص وما كاينش غياب متتابع).</p>`;
+                alertsBox.innerHTML = `<p style="font-size:0.84rem; color:#666;">ما كاين حتى تنبيه حالياً (كلشي في وقتو وما كاينش غياب متتابع).</p>`;
             } else {
                 alertsBox.innerHTML = alertItems.map(a => {
                     const wa = toWaNumber(a.phone);
