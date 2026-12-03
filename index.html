@@ -35,7 +35,7 @@
         .login-card { background-color: var(--card-green); border-radius: 20px; padding: 30px 20px; text-align: center; width: 100%; max-width: 400px; border: 2px solid var(--gold-color); color: white; }
         .login-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; }
         .login-subtitle { font-size: 0.9rem; color: var(--gold-color); margin-bottom: 25px; }
-        .login-input { width: 100%; padding: 14px; border-radius: 12px; border: none; text-align: center; font-size: 1.1rem; margin-bottom: 15px; outline: none; }
+        .login-input { width: 100%; padding: 14px; border-radius: 12px; border: none; text-align: center; font-size: 1rem; margin-bottom: 12px; outline: none; }
         .login-btn { width: 100%; padding: 14px; background-color: var(--gold-color); color: #000; border: none; border-radius: 12px; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
 
         /* Top & Nav */
@@ -109,6 +109,8 @@
         .archive-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid #EEE; font-size: 0.88rem; }
         .archive-row:last-child { border-bottom: none; }
 
+        .user-row { display: flex; justify-content: space-between; align-items: center; background: #FAF8F2; border: 1px solid #E5DFD0; border-radius: 10px; padding: 10px; margin-bottom: 8px; gap: 8px; }
+
         .input-group { margin-bottom: 11px; }
         .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.84rem; }
         .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 9px 10px; border: 1px solid #CCC; border-radius: 9px; font-size: 0.9rem; background: white; }
@@ -124,10 +126,14 @@
         <div class="login-card">
             <h2 class="login-title">Institut Alaska de Coiffure - privé - mixte</h2>
             <p class="login-subtitle">معهد الاسكا لتكوين الحلاقة للرجال والنساء • الناظور</p>
-            <div style="margin: 20px 0;">
-                <label style="display:block; margin-bottom: 8px; color: #FFF;">الكود السري</label>
-                <input type="password" id="passInput" class="login-input" placeholder="دخل الكود السري" autocomplete="new-password">
-                <p id="errorMsg" style="color: #FF6B6B; font-size: 0.85rem; display: none;">الكود السري غير صحيح!</p>
+            <div style="margin: 20px 0; text-align: right;">
+                <label style="display:block; margin-bottom: 6px; color: #FFF; font-weight:bold;">اسم الحساب / Utilisateur</label>
+                <input type="text" id="userInput" class="login-input" placeholder="مثال: Mohamed zeddi" autocomplete="username">
+
+                <label style="display:block; margin-bottom: 6px; color: #FFF; font-weight:bold;">الكود السري / Mot de passe</label>
+                <input type="password" id="passInput" class="login-input" placeholder="دخل الكود السري" autocomplete="current-password">
+
+                <p id="errorMsg" style="color: #FF6B6B; font-size: 0.85rem; display: none; text-align:center; font-weight:bold; margin-top:5px;">اسم الحساب أو الكود السري غير صحيح!</p>
             </div>
             <button class="login-btn" onclick="checkLogin()">دخول</button>
         </div>
@@ -137,17 +143,17 @@
     <div id="appPage" class="hidden">
         <div class="top-bar">
             <div style="display:flex; align-items:center; gap:6px;">
-                <button class="btn-lock" onclick="logout()">🔒 خروج / قفل</button>
+                <button class="btn-lock" onclick="logout()">🔒 خروج (<span id="currentUserLabel"></span>)</button>
                 <span id="cloudSyncStatus" class="sync-badge">☁️ Firestore</span>
             </div>
             <div class="app-title">Institut Alaska de Coiffure - privé - mixte<br><small style="color:var(--gold-color);">معهد الاسكا لتكوين الحلاقة للرجال والنساء • الناظور</small></div>
         </div>
 
         <div class="container">
-            <!-- الصفحة الرئيسية: التنبيهات + الملاحظات + الرسائل الواجدة -->
+            <!-- الصفحة الرئيسية: التنبيهات + الملاحظات + إدارة الحسابات للأدمن -->
             <div id="sec-home">
                 <div class="card card-green">
-                    <small style="color:var(--gold-color); font-weight:bold;">مرحبا بيك فالمعهد</small>
+                    <small style="color:var(--gold-color); font-weight:bold;">مرحبا بيك فالمعهد (<span id="userRoleBadge"></span>)</small>
                     <h2 style="margin:4px 0 8px;">كل تسجيل فبلاسطو، وكل خلاص واضح.</h2>
                     <p style="font-size:0.86rem; opacity:0.92; margin-bottom:12px;">
                         هنا كتشوف التنبيهات ديال الخلاص والغياب، الملاحظات على المتدربين، والرسائل الواجدة ديال واتساب.
@@ -156,6 +162,15 @@
                         <button class="btn btn-gold" onclick="openStudentForm('create')">+ زيد متدرب جديد</button>
                         <button class="btn btn-outline" style="border-color:#FFF; color:#FFF;" onclick="switchNav('students')">لائحة المتدربين</button>
                     </div>
+                </div>
+
+                <!-- قسم خاص بإدارة المستخدمين (يبان غير للأدمن) -->
+                <div id="adminUsersCard" class="card hidden" style="border: 2px solid var(--gold-color); background: #FFFDF7;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <h3 style="color:var(--header-bg);">👑 إدارة حسابات الطاقم (الأدمن)</h3>
+                        <button class="btn btn-gold" style="padding:5px 10px; font-size:0.8rem;" onclick="openAddUserModal()">+ زيد أوبراتور</button>
+                    </div>
+                    <div id="usersListSection"></div>
                 </div>
 
                 <!-- التنبيهات -->
@@ -465,6 +480,32 @@
         </div>
     </div>
 
+    <!-- 4. نافذة إضافة / تعديل مستخدم (للأدمن) -->
+    <div id="userModal" class="modal hidden">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--gold-color); padding-bottom:10px; margin-bottom:12px;">
+                <h3 id="userModalTitle">إضافة أوبراتور جديد</h3>
+                <span style="cursor:pointer; font-weight:bold; font-size:1.2rem;" onclick="closeUserModal()">✕</span>
+            </div>
+            <div class="input-group">
+                <label>اسم الحساب / Utilisateur *</label>
+                <input type="text" id="u_username" placeholder="مثال: Operator2">
+            </div>
+            <div class="input-group">
+                <label id="u_passLabel">الكود السري / Mot de passe *</label>
+                <input type="password" id="u_password" placeholder="دخل الكود السري">
+            </div>
+            <div class="input-group">
+                <label>نوع الحساب / Rôle</label>
+                <select id="u_role">
+                    <option value="operator">أوبراتور (Operator)</option>
+                    <option value="admin">أدمن (Admin)</option>
+                </select>
+            </div>
+            <button type="button" class="btn btn-green" style="width:100%; padding:12px; margin-top:5px;" onclick="saveUserFromModal()">حفظ الحساب</button>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
@@ -529,6 +570,21 @@
         const PAYMENTS_KEY = "alaska_payments_full_v1";
         const ATT_KEY = "alaska_att_full_v1";
         const TEMPLATES_KEY = "alaska_templates_full_v1";
+        const USERS_KEY = "alaska_users_full_v2";
+
+        const defaultUsers = [
+            { username: "Mohamed zeddi", passwordHash: btoa("Zmohamedd88"), role: "admin" },
+            { username: "Operator1", passwordHash: btoa("123456"), role: "operator" }
+        ];
+
+        function normalizeUsersList(rawList) {
+            const list = Array.isArray(rawList) && rawList.length ? [...rawList] : [...defaultUsers];
+            const hasAdmin = list.some(u => u && u.role === "admin");
+            if (!hasAdmin) {
+                list.unshift({ username: "Mohamed zeddi", passwordHash: btoa("Zmohamedd88"), role: "admin" });
+            }
+            return list;
+        }
 
         const defaultStudents = [
             {
@@ -597,6 +653,10 @@
         let payments = JSON.parse(localStorage.getItem(PAYMENTS_KEY)) || [];
         let attendance = JSON.parse(localStorage.getItem(ATT_KEY)) || {};
         let templates = JSON.parse(localStorage.getItem(TEMPLATES_KEY)) || defaultTemplates;
+        let users = normalizeUsersList(JSON.parse(localStorage.getItem(USERS_KEY)));
+
+        let currentUser = null;
+        let editingUserIdx = null;
 
         let formMode = "create";
         let editingStudentId = null;
@@ -618,6 +678,7 @@
             localStorage.setItem(PAYMENTS_KEY, JSON.stringify(payments));
             localStorage.setItem(ATT_KEY, JSON.stringify(attendance));
             localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
         }
 
         async function saveAll() {
@@ -630,6 +691,7 @@
                     payments,
                     attendance,
                     templates,
+                    users,
                     updatedAt: new Date().toISOString()
                 });
                 setSyncBadge("☁️ متصل");
@@ -650,6 +712,9 @@
             if (Array.isArray(data.payments)) payments = data.payments;
             if (data.attendance && typeof data.attendance === "object") attendance = data.attendance;
             if (Array.isArray(data.templates)) templates = data.templates;
+            if (Array.isArray(data.users) && data.users.length) {
+                users = normalizeUsersList(data.users);
+            }
             writeLocalOnly();
             isApplyingCloudUpdate = false;
             setSyncBadge("☁️ متصل");
@@ -662,27 +727,142 @@
         });
 
         function checkLogin() {
-            const pass = document.getElementById('passInput').value.trim();
-            const expectedHash = "QWxhc2thQDIwMjY=";
-            try {
-                if (btoa(pass) === expectedHash) {
-                    document.getElementById('loginPage').classList.add('hidden');
-                    document.getElementById('appPage').classList.remove('hidden');
-                    document.getElementById('errorMsg').style.display = 'none';
-                    initLiveDateInputs();
-                    renderEverything();
-                } else {
-                    document.getElementById('errorMsg').style.display = 'block';
-                }
-            } catch {
+            const userVal = document.getElementById('userInput').value.trim();
+            const passVal = document.getElementById('passInput').value.trim();
+            const hash = btoa(passVal);
+
+            const found = users.find(u => u.username.toLowerCase() === userVal.toLowerCase() && u.passwordHash === hash);
+            if (found) {
+                currentUser = { username: found.username, role: found.role };
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('appPage').classList.remove('hidden');
+                document.getElementById('errorMsg').style.display = 'none';
+                document.getElementById('currentUserLabel').textContent = currentUser.username;
+                document.getElementById('userRoleBadge').textContent = currentUser.role === "admin" ? "أدمن" : "أوبراتور";
+
+                initLiveDateInputs();
+                renderEverything();
+            } else {
                 document.getElementById('errorMsg').style.display = 'block';
             }
         }
 
         function logout() {
+            currentUser = null;
             document.getElementById('appPage').classList.add('hidden');
             document.getElementById('loginPage').classList.remove('hidden');
             document.getElementById('passInput').value = '';
+        }
+
+        /* ---------------- إدارة الحسابات للأدمن (تعديل الاسم والمود باس والصلاحية) ---------------- */
+        function renderUsersAdminSection() {
+            const card = document.getElementById("adminUsersCard");
+            const listEl = document.getElementById("usersListSection");
+            if (!card || !listEl) return;
+
+            if (!currentUser || currentUser.role !== "admin") {
+                card.classList.add("hidden");
+                return;
+            }
+
+            card.classList.remove("hidden");
+            listEl.innerHTML = users.map((u, idx) => `
+                <div class="user-row">
+                    <div>
+                        <strong>👤 ${u.username}</strong>
+                        <span class="badge-code" style="background:${u.role === 'admin' ? 'var(--gold-color)' : '#E0DCD3'};">
+                            ${u.role === 'admin' ? '👑 أدمن' : '💼 أوبراتور'}
+                        </span>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn btn-outline" style="padding:4px 8px; font-size:0.76rem;" onclick="openEditUserModal(${idx})">✏️ تعديل الاسم / المود باس</button>
+                        ${users.length > 1 ? `<button class="btn btn-danger" style="padding:4px 8px; font-size:0.76rem;" onclick="deleteUser(${idx})">🗑️ مسح</button>` : ''}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function openAddUserModal() {
+            editingUserIdx = null;
+            document.getElementById("userModalTitle").textContent = "إضافة أوبراتور جديد";
+            document.getElementById("u_username").value = "";
+            document.getElementById("u_password").value = "";
+            document.getElementById("u_passLabel").textContent = "الكود السري / Mot de passe *";
+            document.getElementById("u_password").placeholder = "دخل الكود السري";
+            document.getElementById("u_role").value = "operator";
+            document.getElementById("userModal").classList.remove("hidden");
+        }
+
+        function openEditUserModal(idx) {
+            editingUserIdx = idx;
+            const u = users[idx];
+            document.getElementById("userModalTitle").textContent = `تعديل حساب: ${u.username}`;
+            document.getElementById("u_username").value = u.username;
+            document.getElementById("u_password").value = "";
+            document.getElementById("u_passLabel").textContent = "كود سري جديد (خليه خاوي إلا بغيتي تبقي القديم)";
+            document.getElementById("u_password").placeholder = "دخل كود سري جديد إلا بغيتي تبدلو";
+            document.getElementById("u_role").value = u.role;
+            document.getElementById("userModal").classList.remove("hidden");
+        }
+
+        function closeUserModal() {
+            document.getElementById("userModal").classList.add("hidden");
+        }
+
+        function saveUserFromModal() {
+            const username = document.getElementById("u_username").value.trim();
+            const pass = document.getElementById("u_password").value.trim();
+            const role = document.getElementById("u_role").value;
+
+            if (!username) {
+                alert("عفاك دخل اسم الحساب!");
+                return;
+            }
+
+            const duplicate = users.some((u, i) => i !== editingUserIdx && u.username.toLowerCase() === username.toLowerCase());
+            if (duplicate) {
+                alert("هاد اسم الحساب كاين من قبل!");
+                return;
+            }
+
+            if (editingUserIdx === null) {
+                if (!pass) {
+                    alert("عفاك دخل الكود السري!");
+                    return;
+                }
+                users.push({ username, passwordHash: btoa(pass), role });
+            } else {
+                const prevUser = users[editingUserIdx];
+                const updatedHash = pass ? btoa(pass) : prevUser.passwordHash;
+                users[editingUserIdx] = {
+                    username,
+                    passwordHash: updatedHash,
+                    role
+                };
+                if (currentUser && currentUser.username === prevUser.username) {
+                    currentUser = { username, role };
+                    document.getElementById('currentUserLabel').textContent = currentUser.username;
+                    document.getElementById('userRoleBadge').textContent = currentUser.role === "admin" ? "أدمن" : "أوبراتور";
+                }
+            }
+
+            saveAll();
+            closeUserModal();
+            renderUsersAdminSection();
+            alert("تم حفظ الحساب بنجاح!");
+        }
+
+        function deleteUser(idx) {
+            const target = users[idx];
+            if (currentUser && target.username === currentUser.username) {
+                alert("ما تقدرش تمسح الحساب اللي داخل بيه دابا!");
+                return;
+            }
+            if (confirm(`واش متأكد بغيتي تمسح حساب "${target.username}"؟`)) {
+                users.splice(idx, 1);
+                saveAll();
+                renderUsersAdminSection();
+            }
         }
 
         function switchNav(tab) {
@@ -717,6 +897,7 @@
             document.getElementById("archCountBadge").textContent = dipStudents.length;
             document.getElementById("navArchCount").textContent = dipStudents.length;
 
+            renderUsersAdminSection();
             renderHome();
             renderStudentsList();
             renderWallet();
@@ -939,7 +1120,7 @@
             window.open(`https://wa.me/${wa}?text=${msg}`, "_blank");
         }
 
-        /* ---------------- المتدربين + الاستمارة الموحدة + المسح النهائي ---------------- */
+        /* ---------------- المتدربين + الاستمارة الموحدة + المسح النهائي (للأدمن فقط) ---------------- */
         function suggestCode() {
             const num = String(students.length + 1).padStart(2, "0");
             document.getElementById("f_code").value = `${num}/26`;
@@ -1111,6 +1292,10 @@
         }
 
         function deleteStudentPermanently(id) {
+            if (!currentUser || currentUser.role !== "admin") {
+                alert("عذراً، المسح النهائي للمتدرب مسموح بيه غير للأدمن!");
+                return;
+            }
             const target = students.find(s => s.id === id);
             const label = target ? target.name : "هاد المتدرب";
             const ok = confirm(`واش متأكد بغيتي تمسح "${label}" نهائياً من قاعدة البيانات ومعلوماتو كاملة؟`);
@@ -1150,6 +1335,8 @@
                 return;
             }
 
+            const isAdmin = currentUser && currentUser.role === "admin";
+
             box.innerHTML = active.map(s => {
                 const validSet = new Set(getStudentMonths(s.regDate));
                 const monthsCount = Array.isArray(s.months) ? s.months.filter(m => validSet.has(m)).length : 0;
@@ -1167,14 +1354,14 @@
                         <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
                             ${wa ? `<a class="btn btn-whatsapp" target="_blank" href="https://wa.me/${wa}">واتساب</a>` : ""}
                             <button class="btn btn-outline" onclick="openStudentForm('edit', ${s.id})">✏️ تعديل</button>
-                            <button class="btn btn-danger" onclick="deleteStudentPermanently(${s.id})">🗑️ مسح</button>
+                            ${isAdmin ? `<button class="btn btn-danger" onclick="deleteStudentPermanently(${s.id})">🗑️ مسح (أدمن)</button>` : ""}
                         </div>
                     </div>
                 `;
             }).join("");
         }
 
-        /* ---------------- المحفظة وسجل الخلاص والبحث بمتدرب ---------------- */
+        /* ---------------- المحفظة وسجل الخلاص والبحث بمتدرب + مسح الخلاص للأدمن ---------------- */
         function getCurrentWeekRange() {
             const now = new Date();
             const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1219,6 +1406,18 @@
             }
             const d = document.getElementById("specificDayInput").value || todayStr;
             return payments.filter(p => p.date === d);
+        }
+
+        function deletePaymentRecord(txId) {
+            if (!currentUser || currentUser.role !== "admin") {
+                alert("عذراً، إلغاء أو حيد الخلاص مسموح بيه غير للأدمن!");
+                return;
+            }
+            if (confirm("واش متأكد بغيتي تحيد عملية الخلاص هادي من السجل؟")) {
+                payments = payments.filter(p => p.id !== txId);
+                saveAll();
+                renderWallet();
+            }
         }
 
         function renderWalletStudentSearch() {
@@ -1287,6 +1486,7 @@
             }
 
             clearBtn.classList.remove("hidden");
+            const isAdmin = currentUser && currentUser.role === "admin";
 
             const studentTx = payments
                 .filter(p => String(p.studentId) === String(s.id))
@@ -1301,10 +1501,11 @@
                     <div class="history-tx-item">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                             <span class="badge-code">📅 ${formatDateDMY(tx.date)}</span>
-                            <small style="color:#666; font-weight:bold;">عملية خلاص</small>
+                            <small style="color:#666; font-weight:bold;">بواسطة: ${tx.operator || 'غير محدد'}</small>
                         </div>
-                        <div style="font-size:0.86rem; color:var(--green-text); font-weight:bold;">
-                            ✓ خلص: ${Array.isArray(tx.items) ? tx.items.join(" • ") : "—"}
+                        <div style="font-size:0.86rem; color:var(--green-text); font-weight:bold; display:flex; justify-content:space-between; align-items:center;">
+                            <span>✓ خلص: ${Array.isArray(tx.items) ? tx.items.join(" • ") : "—"}</span>
+                            ${isAdmin ? `<button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="deletePaymentRecord(${tx.id})">حيد الخلاص</button>` : ''}
                         </div>
                     </div>
                 `).join("")
@@ -1365,13 +1566,20 @@
                 box.innerHTML = `<div class="card" style="text-align:center; border-style:dashed; color:#555;">حتى واحد ما خلص فهاد التاريخ / الفترة.</div>`;
                 return;
             }
+            const isAdmin = currentUser && currentUser.role === "admin";
+
             box.innerHTML = list.slice().reverse().map(p => `
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                         <span class="badge-code">${formatDateDMY(p.date)}</span>
                         <h3>${p.studentName}</h3>
                     </div>
-                    <p style="font-size:0.86rem; color:var(--green-text); font-weight:bold; margin-top:6px;">✓ خلص: ${p.items.join(" • ")}</p>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                        <p style="font-size:0.86rem; color:var(--green-text); font-weight:bold;">
+                            ✓ خلص: ${p.items.join(" • ")} <small style="color:#666; font-weight:normal;">(بواسطة: ${p.operator || 'غير محدد'})</small>
+                        </p>
+                        ${isAdmin ? `<button class="btn btn-danger" style="padding:3px 7px; font-size:0.75rem;" onclick="deletePaymentRecord(${p.id})">🗑️ حيد الخلاص</button>` : ''}
+                    </div>
                 </div>
             `).join("");
         }
@@ -1477,7 +1685,16 @@
             }
             const payDate = document.getElementById("payDateInput").value || todayStr;
             students[idx].payDate = payDate;
-            payments.push({ id: Date.now(), studentId: students[idx].id, studentName: students[idx].name, date: payDate, items });
+
+            payments.push({
+                id: Date.now(),
+                studentId: students[idx].id,
+                studentName: students[idx].name,
+                date: payDate,
+                items,
+                operator: currentUser ? currentUser.username : "غير محدد"
+            });
+
             saveAll();
             backToWallet();
         }
@@ -1654,6 +1871,11 @@
             checkLogin,
             logout,
             switchNav,
+            openAddUserModal,
+            openEditUserModal,
+            closeUserModal,
+            saveUserFromModal,
+            deleteUser,
             onTemplateChange,
             updateMsgPreview,
             saveCurrentTemplateEdit,
@@ -1674,6 +1896,7 @@
             renderWalletStudentSearch,
             selectWalletStudentHistory,
             clearWalletStudentHistory,
+            deletePaymentRecord,
             openPaymentFlow,
             backToWallet,
             backToPicker,
