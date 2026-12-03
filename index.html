@@ -95,7 +95,11 @@
         .stat-box-green { background: var(--header-bg); color: white; border-radius: 14px; padding: 12px; text-align: center; }
 
         .pick-item { border: 1px solid #E0DCD3; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: #FFF; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-        .pick-item:hover { border-color: var(--gold-color); background: #FFFDF7; }
+        .pick-item:hover, .pick-item.active-pick { border-color: var(--gold-color); background: #FFFDF7; }
+
+        .history-tx-item { background: #FAF8F2; border: 1px solid #E5DFD0; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+        .chip-paid { display: inline-block; background: var(--green-bg); color: var(--green-text); border-radius: 8px; padding: 3px 8px; font-size: 0.78rem; font-weight: bold; margin: 2px; }
+        .chip-unpaid { display: inline-block; background: #F4F1EA; color: #555; border-radius: 8px; padding: 3px 8px; font-size: 0.78rem; margin: 2px; }
 
         .field-box { background: #FAF8F2; border: 1px solid #E5DFD0; border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
         .field-label { font-size: 0.74rem; color: #777; display: block; }
@@ -243,6 +247,19 @@
                             <div style="font-size:0.82rem; font-weight:bold;">واحد خلص</div>
                         </div>
                     </div>
+                </div>
+
+                <!-- بحث متدرب لمراجعة أرشيف الخلاص الخاص به -->
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <h3>🔎 قلب بمتدرب (سجل الخلاص ديالو)</h3>
+                        <button id="clearWalletStudentBtn" type="button" class="btn btn-outline hidden" style="padding:4px 9px; font-size:0.76rem;" onclick="clearWalletStudentHistory()">مسح الاختيار</button>
+                    </div>
+                    <div class="input-group">
+                        <input type="text" id="walletStudentSearch" placeholder="كتب السمية، الكود، ولا CIN وكليكي على المتدرب..." oninput="renderWalletStudentSearch()">
+                    </div>
+                    <div id="walletStudentSearchResults"></div>
+                    <div id="walletStudentHistoryCard" style="margin-top:10px;"></div>
                 </div>
 
                 <div id="paymentsResultBox"></div>
@@ -586,6 +603,7 @@
         let formState = { regFee: false, examFee: false, months: [] };
 
         let walletFilter = "week";
+        let walletHistoryStudentId = null;
         let pickedStudentId = null;
         let selectedItemsToPay = { regFee: false, examFee: false, months: [] };
         let isApplyingCloudUpdate = false;
@@ -746,7 +764,6 @@
                 const mYear = parseInt(parts[1], 10);
                 if (mIdx === -1 || Number.isNaN(mYear)) return;
 
-                // لا يُعتبر الشهر متأخراً حتى يصل أو يفوت موعد يوم التسجيل في ذلك الشهر
                 const dueDate = getDueDateForMonth(mYear, mIdx, regDay);
                 if (dueDate <= todayDate && !paidMonths.includes(mStr)) {
                     overdueMonths.push(mStr);
@@ -760,7 +777,6 @@
                 return null;
             }
 
-            // حساب المدة المنقضية منذ أقدم شهر غير مخلص (بالشهور والأيام)
             let monthsDiff = (todayDate.getFullYear() - earliestDueDate.getFullYear()) * 12
                 + (todayDate.getMonth() - earliestDueDate.getMonth());
             let anchorDate = new Date(
@@ -1102,6 +1118,9 @@
 
             students = students.filter(s => s.id !== id);
             payments = payments.filter(p => String(p.studentId) !== String(id));
+            if (String(walletHistoryStudentId) === String(id)) {
+                walletHistoryStudentId = null;
+            }
 
             Object.keys(attendance).forEach(d => {
                 if (attendance[d] && Object.prototype.hasOwnProperty.call(attendance[d], id)) {
@@ -1155,7 +1174,7 @@
             }).join("");
         }
 
-        /* ---------------- المحفظة وسجل الخلاص ---------------- */
+        /* ---------------- المحفظة وسجل الخلاص والبحث بمتدرب ---------------- */
         function getCurrentWeekRange() {
             const now = new Date();
             const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1202,6 +1221,122 @@
             return payments.filter(p => p.date === d);
         }
 
+        function renderWalletStudentSearch() {
+            const q = (document.getElementById("walletStudentSearch")?.value || "").toLowerCase().trim();
+            const resBox = document.getElementById("walletStudentSearchResults");
+            if (!resBox) return;
+
+            if (!q) {
+                resBox.innerHTML = "";
+                return;
+            }
+
+            const matches = students.filter(s =>
+                (s.name && s.name.toLowerCase().includes(q)) ||
+                (s.code && s.code.toLowerCase().includes(q)) ||
+                (s.cin && s.cin.toLowerCase().includes(q))
+            ).slice(0, 6);
+
+            if (!matches.length) {
+                resBox.innerHTML = `<p style="font-size:0.82rem; color:#666;">ما لقينا حتى متدرب بهاد السمية أو الكود.</p>`;
+                return;
+            }
+
+            resBox.innerHTML = matches.map(s => `
+                <div class="pick-item ${String(walletHistoryStudentId) === String(s.id) ? "active-pick" : ""}" onclick="selectWalletStudentHistory(${s.id})">
+                    <div>
+                        <strong>${s.name}</strong>
+                        <div style="font-size:0.78rem; color:#666;">التسجيل: ${formatDateDMY(s.regDate)} ${s.diploma ? "• (في الأرشيف)" : ""}</div>
+                    </div>
+                    <span class="badge-code"># ${s.code}</span>
+                </div>
+            `).join("");
+        }
+
+        function selectWalletStudentHistory(studentId) {
+            walletHistoryStudentId = studentId;
+            renderWalletStudentSearch();
+            renderWalletStudentHistory();
+        }
+
+        function clearWalletStudentHistory() {
+            walletHistoryStudentId = null;
+            const inp = document.getElementById("walletStudentSearch");
+            if (inp) inp.value = "";
+            renderWalletStudentSearch();
+            renderWalletStudentHistory();
+        }
+
+        function renderWalletStudentHistory() {
+            const cardEl = document.getElementById("walletStudentHistoryCard");
+            const clearBtn = document.getElementById("clearWalletStudentBtn");
+            if (!cardEl || !clearBtn) return;
+
+            if (!walletHistoryStudentId) {
+                cardEl.innerHTML = "";
+                clearBtn.classList.add("hidden");
+                return;
+            }
+
+            const s = students.find(x => String(x.id) === String(walletHistoryStudentId));
+            if (!s) {
+                walletHistoryStudentId = null;
+                cardEl.innerHTML = "";
+                clearBtn.classList.add("hidden");
+                return;
+            }
+
+            clearBtn.classList.remove("hidden");
+
+            const studentTx = payments
+                .filter(p => String(p.studentId) === String(s.id))
+                .slice()
+                .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.id || 0) - (a.id || 0));
+
+            const cycleMonths = getStudentMonths(s.regDate);
+            const paidMonths = Array.isArray(s.months) ? s.months : [];
+
+            const txHtml = studentTx.length
+                ? studentTx.map(tx => `
+                    <div class="history-tx-item">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <span class="badge-code">📅 ${formatDateDMY(tx.date)}</span>
+                            <small style="color:#666; font-weight:bold;">عملية خلاص</small>
+                        </div>
+                        <div style="font-size:0.86rem; color:var(--green-text); font-weight:bold;">
+                            ✓ خلص: ${Array.isArray(tx.items) ? tx.items.join(" • ") : "—"}
+                        </div>
+                    </div>
+                `).join("")
+                : `<p style="font-size:0.82rem; color:#666; margin-bottom:8px;">ما كايناش عملية مسجلة بتاريخ في السجل؛ شوف الحالة الحالية فالبروفيل لتحت.</p>`;
+
+            const monthsChipsHtml = cycleMonths.map(m => {
+                const isPaid = paidMonths.includes(m);
+                return `<span class="${isPaid ? "chip-paid" : "chip-unpaid"}">${isPaid ? "✓ " : ""}${m}</span>`;
+            }).join("");
+
+            cardEl.innerHTML = `
+                <div style="border-top:2px solid var(--gold-color); padding-top:10px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                        <h4>${s.name} <small style="color:#666;">(# ${s.code})</small></h4>
+                        <span style="font-size:0.78rem; color:#555;">التسجيل: ${formatDateDMY(s.regDate)}</span>
+                    </div>
+
+                    <p style="font-size:0.82rem; font-weight:bold; margin-bottom:6px;">تواريخ العمليات المسجلة:</p>
+                    ${txHtml}
+
+                    <div style="background:#FAF8F2; border:1px solid #E5DFD0; border-radius:10px; padding:9px; margin-top:8px;">
+                        <p style="font-size:0.8rem; font-weight:bold; margin-bottom:6px;">ملخص الرسوم والشهور الحالية في الملف:</p>
+                        <div style="margin-bottom:6px; font-size:0.8rem;">
+                            <span class="${s.regFee ? "chip-paid" : "chip-unpaid"}">${s.regFee ? "✓ " : ""}رسوم التسجيل</span>
+                            <span class="${s.examFee ? "chip-paid" : "chip-unpaid"}">${s.examFee ? "✓ " : ""}رسوم الامتحان</span>
+                        </div>
+                        <div>${monthsChipsHtml}</div>
+                    </div>
+                </div>
+            `;
+        }
+
         function renderWallet() {
             const todayStr = getTodayStr();
             const [ty, tm] = todayStr.split("-");
@@ -1221,6 +1356,9 @@
             const list = getFilteredPayments();
             document.getElementById("txCount").textContent = list.length;
             document.getElementById("peopleCount").textContent = new Set(list.map(x => String(x.studentId))).size;
+
+            renderWalletStudentSearch();
+            renderWalletStudentHistory();
 
             const box = document.getElementById("paymentsResultBox");
             if (list.length === 0) {
@@ -1533,6 +1671,9 @@
             renderStudentsList,
             setWalletFilter,
             renderWallet,
+            renderWalletStudentSearch,
+            selectWalletStudentHistory,
+            clearWalletStudentHistory,
             openPaymentFlow,
             backToWallet,
             backToPicker,
