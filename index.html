@@ -66,10 +66,10 @@
         .arch-pill { background: #5C5028; color: white; padding: 3px 9px; border-radius: 9px; font-size: 0.75rem; font-weight: bold; display: inline-block; }
         .count-badge { background: #4E4322; color: white; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; }
 
-        /* Year Filter Pills */
-        .year-filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
-        .year-pill-btn { padding: 7px 14px; border-radius: 20px; border: 1px solid #C8C0AE; background: #FFF; color: #333; font-weight: 700; font-size: 0.84rem; cursor: pointer; transition: all 0.15s ease; }
-        .year-pill-btn.active { background: var(--header-bg); color: var(--gold-color); border-color: var(--header-bg); font-weight: 800; }
+        /* Year Select Dropdown */
+        .year-select-box { margin-bottom: 11px; }
+        .year-select-box label { display: block; margin-bottom: 5px; font-weight: 700; font-size: 0.84rem; color: var(--header-bg); }
+        .year-select { width: 100%; padding: 9px 12px; border: 1px solid var(--gold-color); border-radius: 10px; font-size: 0.9rem; font-weight: 700; background: #FFF; color: #1A1A1A; cursor: pointer; }
 
         /* Grids & Controls */
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -231,7 +231,10 @@
                     <h2>المتدربين النشيطين</h2>
                     <button class="btn btn-green" onclick="openStudentForm('create')">+ زيد متدرب جديد</button>
                 </div>
-                <div id="studentsYearFilterBar" class="year-filter-bar"></div>
+                <div class="year-select-box">
+                    <label for="studentsYearSelect">📅 اختار العام (افتراضياً: الكل)</label>
+                    <select id="studentsYearSelect" class="year-select" onchange="setStudentsYear(this.value)"></select>
+                </div>
                 <div class="input-group">
                     <div class="search-wrap">
                         <input type="text" id="studentSearch" placeholder="🔍 قلب بالسمية، الكود، النمرة، ولا CIN..." oninput="renderStudentsList()">
@@ -379,7 +382,10 @@
                 <p style="font-size:0.84rem; color:#444; margin-bottom:10px;">
                     هنا كاينين جميع المتدربين اللي تسلمو الديبليوم بالمعلومات ديالهم، تاريخ التسليم، حالة الخلاص، والملاحظات، وتقدر ترجعهم للنشيطين إلا غلطتي.
                 </p>
-                <div id="dipArchYearFilterBar" class="year-filter-bar"></div>
+                <div class="year-select-box">
+                    <label for="dipArchYearSelect">📅 اختار العام (افتراضياً: الكل)</label>
+                    <select id="dipArchYearSelect" class="year-select" onchange="setDipArchYear(this.value)"></select>
+                </div>
                 <div class="input-group">
                     <div class="search-wrap">
                         <input type="text" id="dipArchSearchInput" placeholder="🔍 قلب في الديبلوم والأرشيف: السمية، الكود، النمرة..." oninput="renderDiplomaArchive()">
@@ -953,29 +959,28 @@
             return Array.from(yearsSet).sort((a, b) => Number(b) - Number(a));
         }
 
-        function renderYearFilterBar(containerId, list, selectedYear, onSelectFnName) {
-            const bar = document.getElementById(containerId);
-            if (!bar) return;
+        function syncYearSelect(selectId, list, selectedYear) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
             const years = getAvailableYears(list);
-            const pills = [
-                `<button type="button" class="year-pill-btn ${selectedYear === "ALL" ? "active" : ""}" onclick="${onSelectFnName}('ALL')">الكل (${list.length})</button>`
+            const options = [
+                `<option value="ALL">الكل (${list.length})</option>`
             ];
             years.forEach(yr => {
                 const yrCount = list.filter(s => getRegistrationYear(s) === yr).length;
-                pills.push(
-                    `<button type="button" class="year-pill-btn ${selectedYear === yr ? "active" : ""}" onclick="${onSelectFnName}('${yr}')">${yr} (${yrCount})</button>`
-                );
+                options.push(`<option value="${yr}">${yr} (${yrCount})</option>`);
             });
-            bar.innerHTML = pills.join("");
+            sel.innerHTML = options.join("");
+            sel.value = selectedYear;
         }
 
         function setStudentsYear(yr) {
-            selectedStudentsYear = yr;
+            selectedStudentsYear = yr || "ALL";
             renderStudentsList();
         }
 
         function setDipArchYear(yr) {
-            selectedDipArchYear = yr;
+            selectedDipArchYear = yr || "ALL";
             renderDiplomaArchive();
         }
 
@@ -1556,7 +1561,7 @@
             if (selectedStudentsYear !== "ALL" && !availableYears.includes(selectedStudentsYear)) {
                 selectedStudentsYear = "ALL";
             }
-            renderYearFilterBar("studentsYearFilterBar", activeAll, selectedStudentsYear, "setStudentsYear");
+            syncYearSelect("studentsYearSelect", activeAll, selectedStudentsYear);
 
             const q = (document.getElementById("studentSearch")?.value || "").toLowerCase().trim();
             const box = document.getElementById("studentsListBox");
@@ -2039,7 +2044,7 @@
             if (selectedDipArchYear !== "ALL" && !availableYears.includes(selectedDipArchYear)) {
                 selectedDipArchYear = "ALL";
             }
-            renderYearFilterBar("dipArchYearFilterBar", dipArchStudents, selectedDipArchYear, "setDipArchYear");
+            syncYearSelect("dipArchYearSelect", dipArchStudents, selectedDipArchYear);
 
             const q = (document.getElementById("dipArchSearchInput")?.value || "").toLowerCase().trim();
             const box = document.getElementById("dipArchCardsBox");
