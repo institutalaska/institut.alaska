@@ -120,6 +120,112 @@
         .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.84rem; }
         .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 9px 10px; border: 1px solid #CCC; border-radius: 9px; font-size: 0.9rem; background: white; }
 
+        /* Diploma Preview & Print */
+        .diploma-preview-stack { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; }
+        .diploma-sheet {
+            direction: ltr;
+            text-align: left;
+            background: #FFFFFF;
+            border: 4px double #C59B27;
+            outline: 2px solid #8A1C24;
+            outline-offset: -8px;
+            border-radius: 10px;
+            padding: 18px 20px;
+            color: #111111;
+            position: relative;
+            font-size: 0.82rem;
+            line-height: 1.45;
+        }
+        .diploma-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .diploma-header-ar { direction: rtl; text-align: right; }
+        .diploma-center-emblem { text-align: center; font-size: 1.15rem; font-weight: 800; color: #8A1C24; }
+        .diploma-inst-title {
+            text-align: center;
+            color: #154C79;
+            font-weight: 800;
+            font-size: 0.88rem;
+            margin-top: 4px;
+        }
+        .diploma-sub-inst { text-align: center; font-size: 0.72rem; font-weight: 700; color: #333; margin-bottom: 6px; }
+        .diploma-banner {
+            background: #1B4F72;
+            color: #FFFFFF;
+            text-align: center;
+            font-weight: 800;
+            font-size: 0.82rem;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            letter-spacing: 0.4px;
+        }
+        .diploma-legal-notes {
+            font-size: 0.62rem;
+            color: #333;
+            margin-bottom: 10px;
+            line-height: 1.35;
+        }
+        .diploma-line { margin-bottom: 4px; font-weight: 600; font-size: 0.78rem; }
+        .diploma-line strong { font-weight: 800; color: #000; }
+        .diploma-spec-box {
+            text-align: center;
+            margin: 8px 0;
+        }
+        .diploma-spec-title {
+            font-weight: 800;
+            font-size: 0.88rem;
+            color: #0D3B2E;
+            text-transform: uppercase;
+        }
+        .diploma-promo { font-weight: 700; font-size: 0.78rem; color: #222; }
+        .diploma-footer-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .diploma-address-bar {
+            margin-top: 10px;
+            background: #7D5A14;
+            color: #FFFFFF;
+            text-align: center;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        @media print {
+            body { background: #FFFFFF !important; padding: 0 !important; margin: 0 !important; }
+            #loginPage, .top-bar, .bottom-nav, .no-print { display: none !important; }
+            #appPage, .container, #sec-diploma {
+                display: block !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                border: none !important;
+                background: #FFFFFF !important;
+            }
+            .diploma-preview-stack { gap: 0 !important; margin: 0 !important; }
+            .diploma-sheet {
+                page-break-after: always;
+                break-after: page;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+            .diploma-sheet:last-child { page-break-after: auto; break-after: auto; }
+        }
+
         .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.65); display: flex; justify-content: center; align-items: center; z-index: 200; padding: 14px; }
         .modal-content { background: var(--bg-color); width: 100%; max-width: 500px; max-height: 92vh; overflow-y: auto; border-radius: 16px; padding: 16px; border: 2px solid var(--gold-color); }
     </style>
@@ -155,7 +261,7 @@
         </div>
 
         <div class="container">
-            <!-- الصفحة الرئيسية: التنبيهات + الملاحظات + إدارة الحسابات للأدمن -->
+            <!-- الصفحة الرئيسية -->
             <div id="sec-home">
                 <div class="card card-green">
                     <small style="color:var(--gold-color); font-weight:bold;">مرحبا بيك فالمعهد (<span id="userRoleBadge"></span>)</small>
@@ -364,16 +470,77 @@
                 </div>
             </div>
 
-            <!-- الدبلوم -->
+            <!-- الدبلوم (حصرياً للأدمن فقط) -->
             <div id="sec-diploma" class="section-shell hidden">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <span id="dipCountBadge" class="count-badge">0</span>
-                    <h2>🏅 شكون شد الديبليوم؟</h2>
+                <div class="no-print">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <span id="dipCountBadge" class="count-badge">0</span>
+                        <h2>🏅 طباعة الديبلومين (2 في 1)</h2>
+                    </div>
+                    <p style="font-size:0.84rem; color:#444; margin-bottom:12px;">
+                        غير تكتب الاسم أو الكود أو CIN كيعمر المعلومات أوتوماتيكياً، وتقدر تزيد ولا تبدل أي خانة مانييل وتطبع الدبلومين جوج فالبلاصة.
+                    </p>
+
+                    <div class="card">
+                        <h4 style="color:var(--card-green); margin-bottom:8px;">1. بحث وسحب تلقائي من المتدربين</h4>
+                        <div class="input-group">
+                            <div class="search-wrap">
+                                <input type="text" id="dipQuickSearch" placeholder="🔍 قلب بالسمية، الكود، ولا CIN..." oninput="renderDiplomaQuickMatches()">
+                                <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('dipQuickSearch', renderDiplomaQuickMatches)">✕</button>
+                            </div>
+                        </div>
+                        <div id="dipQuickMatchesBox"></div>
+
+                        <div class="input-group" style="margin-bottom:0;">
+                            <label>أو اختار مباشرة من اللائحة</label>
+                            <select id="dipStudentSelect" onchange="onSelectDiplomaStudent()"></select>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h4 style="color:var(--card-green); margin-bottom:10px;">2. الخانات (أوتوماتيك + تعديل يدوي فوري)</h4>
+                        <div class="grid-2">
+                            <div class="input-group">
+                                <label>الاسم الكامل (Nom)</label>
+                                <input type="text" id="dip_name" placeholder="مثال: AHMED LAKEHAL" oninput="updateDiplomaPreview()">
+                            </div>
+                            <div class="input-group">
+                                <label>الكود (n°)</label>
+                                <input type="text" id="dip_code" placeholder="مثال: 04/25" oninput="updateDiplomaPreview()">
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="input-group">
+                                <label>رقم البطاقة الوطنية (CIN)</label>
+                                <input type="text" id="dip_cin" placeholder="مثال: SB67490" oninput="updateDiplomaPreview()">
+                            </div>
+                            <div class="input-group">
+                                <label>مكان الازدياد (à : مانييل)</label>
+                                <input type="text" id="dip_birthplace" placeholder="مثال: BENI NSAR NADOR" oninput="updateDiplomaPreview()">
+                            </div>
+                        </div>
+                        <div class="grid-2">
+                            <div class="input-group">
+                                <label>تاريخ الازدياد (Né le)</label>
+                                <input type="date" id="dip_dob" oninput="updateDiplomaPreview()" onchange="updateDiplomaPreview()">
+                            </div>
+                            <div class="input-group">
+                                <label>تاريخ التسجيل (en date du)</label>
+                                <input type="date" id="dip_regDate" oninput="updateDiplomaPreview()" onchange="updateDiplomaPreview()">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>الموسم الدراسي (Promotion / مانييل)</label>
+                            <input type="text" id="dip_promotion" value="2025-2026" placeholder="مثال: 2025-2026" oninput="updateDiplomaPreview()">
+                        </div>
+
+                        <button type="button" class="btn btn-green" style="width:100%; padding:12px; font-size:0.96rem;" onclick="printBothDiplomas()">
+                            🖨️ طباعة الدبلومين جوج دابا
+                        </button>
+                    </div>
                 </div>
-                <p style="font-size:0.84rem; color:#444; margin-bottom:12px;">
-                    هاد اللائحة هما اللي تسلمو الديبليوم - هما نفسهم اللي كاينين فالأرشيف.
-                </p>
-                <div id="diplomaListBox"></div>
+
+                <div id="diplomaSheetsPreview" class="diploma-preview-stack"></div>
             </div>
 
             <!-- الأرشيف -->
@@ -401,7 +568,7 @@
             <button id="nav-students" class="nav-item" onclick="switchNav('students')">👥 المتدربين</button>
             <button id="nav-wallet" class="nav-item" onclick="switchNav('wallet')">👛 المحفظة</button>
             <button id="nav-attendance" class="nav-item" onclick="switchNav('attendance')">📋 الغياب</button>
-            <button id="nav-diploma" class="nav-item" onclick="switchNav('diploma')">🏅 الدبلوم</button>
+            <button id="nav-diploma" class="nav-item hidden" onclick="switchNav('diploma')">🏅 الدبلوم</button>
             <button id="nav-archive" class="nav-item" onclick="switchNav('archive')">🗄️ الأرشيف (<span id="navArchCount">0</span>)</button>
         </nav>
     </div>
@@ -684,9 +851,21 @@
         let pickedStudentId = null;
         let selectedItemsToPay = { regFee: false, examFee: false, months: [] };
         let isApplyingCloudUpdate = false;
+        let diplomaInitialized = false;
 
         function isCurrentAdmin() {
             return Boolean(currentUser && currentUser.role === "admin");
+        }
+
+        function applyRoleAccessUI() {
+            const admin = isCurrentAdmin();
+            const navDip = document.getElementById("nav-diploma");
+            const secDip = document.getElementById("sec-diploma");
+            if (navDip) navDip.classList.toggle("hidden", !admin);
+            if (!admin && secDip) {
+                secDip.classList.add("hidden");
+                if (navDip) navDip.classList.remove("active");
+            }
         }
 
         function clearSearchInput(inputId, callback) {
@@ -769,7 +948,7 @@
                 document.getElementById('userRoleBadge').textContent = currentUser.role === "admin" ? "أدمن" : "أوبراتور";
 
                 initLiveDateInputs();
-                renderEverything();
+                switchNav("home");
             } else {
                 document.getElementById('errorMsg').style.display = 'block';
             }
@@ -782,7 +961,7 @@
             document.getElementById('passInput').value = '';
         }
 
-        /* ---------------- إدارة الحسابات للأدمن (تعديل الاسم والمود باس والصلاحية مع تأكيد) ---------------- */
+        /* ---------------- إدارة الحسابات للأدمن ---------------- */
         function renderUsersAdminSection() {
             const card = document.getElementById("adminUsersCard");
             const listEl = document.getElementById("usersListSection");
@@ -811,6 +990,7 @@
         }
 
         function openAddUserModal() {
+            if (!isCurrentAdmin()) return;
             editingUserIdx = null;
             document.getElementById("userModalTitle").textContent = "إضافة أوبراتور جديد";
             document.getElementById("u_username").value = "";
@@ -822,6 +1002,7 @@
         }
 
         function openEditUserModal(idx) {
+            if (!isCurrentAdmin()) return;
             editingUserIdx = idx;
             const u = users[idx];
             document.getElementById("userModalTitle").textContent = `تعديل حساب: ${u.username}`;
@@ -838,6 +1019,7 @@
         }
 
         function saveUserFromModal() {
+            if (!isCurrentAdmin()) return;
             const username = document.getElementById("u_username").value.trim();
             const pass = document.getElementById("u_password").value.trim();
             const role = document.getElementById("u_role").value;
@@ -892,6 +1074,7 @@
         }
 
         function deleteUser(idx) {
+            if (!isCurrentAdmin()) return;
             const target = users[idx];
             if (currentUser && target.username === currentUser.username) {
                 alert("ما تقدرش تمسح الحساب اللي داخل بيه دابا!");
@@ -905,14 +1088,27 @@
         }
 
         function switchNav(tab) {
+            const targetTab = (tab === "diploma" && !isCurrentAdmin()) ? "home" : tab;
             const tabs = ["home", "students", "wallet", "payFlow", "attendance", "diploma", "archive"];
             tabs.forEach(t => {
                 const el = document.getElementById("sec-" + t);
-                if (el) el.classList.toggle("hidden", t !== tab);
+                if (!el) return;
+                if (t === "diploma" && !isCurrentAdmin()) {
+                    el.classList.add("hidden");
+                } else {
+                    el.classList.toggle("hidden", t !== targetTab);
+                }
             });
             ["home", "students", "wallet", "attendance", "diploma", "archive"].forEach(n => {
                 const nav = document.getElementById("nav-" + n);
-                if (nav) nav.classList.toggle("active", n === tab || (tab === "payFlow" && n === "wallet"));
+                if (!nav) return;
+                if (n === "diploma" && !isCurrentAdmin()) {
+                    nav.classList.add("hidden");
+                    nav.classList.remove("active");
+                } else {
+                    if (n === "diploma") nav.classList.remove("hidden");
+                    nav.classList.toggle("active", n === targetTab || (targetTab === "payFlow" && n === "wallet"));
+                }
             });
             renderEverything();
         }
@@ -930,6 +1126,7 @@
         }
 
         function renderEverything() {
+            applyRoleAccessUI();
             initLiveDateInputs();
             const dipStudents = students.filter(s => Boolean(s.diploma));
             document.getElementById("dipCountBadge").textContent = dipStudents.length;
@@ -941,11 +1138,11 @@
             renderStudentsList();
             renderWallet();
             renderAttendance();
-            renderDiploma(dipStudents);
+            renderDiploma();
             renderArchive(dipStudents);
         }
 
-        /* ---------------- التنبيهات (حسب النهار والشهر والمدة والغياب) ---------------- */
+        /* ---------------- التنبيهات ---------------- */
         function getDueDateForMonth(year, monthIdx, preferredDay) {
             const maxDay = new Date(year, monthIdx + 1, 0).getDate();
             const safeDay = Math.min(Math.max(preferredDay, 1), maxDay);
@@ -1159,7 +1356,7 @@
             window.open(`https://wa.me/${wa}?text=${msg}`, "_blank");
         }
 
-        /* ---------------- المتدربين + الاستمارة الموحدة + المسح النهائي (للأدمن فقط) ---------------- */
+        /* ---------------- المتدربين + الاستمارة الموحدة + المسح النهائي ---------------- */
         function suggestCode() {
             const num = String(students.length + 1).padStart(2, "0");
             document.getElementById("f_code").value = `${num}/26`;
@@ -1410,7 +1607,7 @@
             }).join("");
         }
 
-        /* ---------------- المحفظة وسجل الخلاص والبحث بمتدرب (تفاصيل الأوبيراتور والتاريخ للأدمن فقط) ---------------- */
+        /* ---------------- المحفظة وسجل الخلاص ---------------- */
         function getCurrentWeekRange() {
             const now = new Date();
             const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1828,41 +2025,193 @@
                 : `<div class="archive-row" style="color:#666;">ما كاين حتى غياب مسجل.</div>`;
         }
 
-        /* ---------------- الدبلوم والأرشيف ---------------- */
+        /* ---------------- الدبلوم المزدوج (حصرياً للأدمن فقط) ---------------- */
+        function fillDiplomaFromStudent(s) {
+            if (!isCurrentAdmin() || !s) return;
+            document.getElementById("dip_name").value = s.name || "";
+            document.getElementById("dip_code").value = s.code || "";
+            document.getElementById("dip_cin").value = s.cin || "";
+            document.getElementById("dip_dob").value = s.dob || "";
+            document.getElementById("dip_regDate").value = s.regDate || getTodayStr();
+            updateDiplomaPreview();
+        }
+
+        function onSelectDiplomaStudent() {
+            if (!isCurrentAdmin()) return;
+            const sid = document.getElementById("dipStudentSelect")?.value;
+            const s = students.find(x => String(x.id) === String(sid));
+            if (s) fillDiplomaFromStudent(s);
+        }
+
+        function pickDiplomaMatch(studentId) {
+            if (!isCurrentAdmin()) return;
+            const s = students.find(x => String(x.id) === String(studentId));
+            if (!s) return;
+            const sel = document.getElementById("dipStudentSelect");
+            if (sel) sel.value = String(s.id);
+            fillDiplomaFromStudent(s);
+        }
+
+        function renderDiplomaQuickMatches() {
+            if (!isCurrentAdmin()) return;
+            const q = (document.getElementById("dipQuickSearch")?.value || "").toLowerCase().trim();
+            const box = document.getElementById("dipQuickMatchesBox");
+            if (!box) return;
+
+            if (!q) {
+                box.innerHTML = "";
+                return;
+            }
+
+            const matches = students.filter(s =>
+                (s.name && s.name.toLowerCase().includes(q)) ||
+                (s.code && s.code.toLowerCase().includes(q)) ||
+                (s.cin && s.cin.toLowerCase().includes(q))
+            ).slice(0, 5);
+
+            if (!matches.length) {
+                box.innerHTML = `<p style="font-size:0.8rem; color:#666; margin-bottom:8px;">ما كاين حتى متدرب مطابق؛ تقدر تكمل التعمير مانييل.</p>`;
+                return;
+            }
+
+            box.innerHTML = `<div style="margin-bottom:8px;">${matches.map(s => `
+                <div class="pick-item" onclick="pickDiplomaMatch(${s.id})">
+                    <div>
+                        <strong>${s.name}</strong>
+                        <div style="font-size:0.76rem; color:#666;">${s.cin ? `CIN: ${s.cin} • ` : ""}التسجيل: ${formatDateDMY(s.regDate)}</div>
+                    </div>
+                    <span class="badge-code"># ${s.code}</span>
+                </div>
+            `).join("")}</div>`;
+        }
+
+        function buildSingleDiplomaSheetHtml(specTitle, data) {
+            return `
+                <div class="diploma-sheet">
+                    <div class="diploma-header-row">
+                        <div>
+                            <div>Royaume du Maroc</div>
+                            <div>Ministère de l'Inclusion économique,</div>
+                            <div>de la Petite entreprise, de l'Emploi et</div>
+                            <div>des Compétences</div>
+                            <div style="font-style:italic;">Département de la Formation professionnelle</div>
+                        </div>
+                        <div class="diploma-center-emblem">🇲🇦</div>
+                        <div class="diploma-header-ar">
+                            <div>المملكة المغربية</div>
+                            <div>وزارة الإدماج الاقتصادي</div>
+                            <div>والمقاولة الصغرى والتشغيل والكفاءات</div>
+                            <div>قطاع التكوين المهني</div>
+                        </div>
+                    </div>
+
+                    <div class="diploma-inst-title">INSTITUT ALASKA DE COIFFURE MIXTE</div>
+                    <div class="diploma-sub-inst">- ÉTABLISSEMENT PRIVÉ -</div>
+                    <div class="diploma-banner">DIPLÔME DE SPÉCIALISATION PROFESSIONNELLE</div>
+
+                    <div class="diploma-legal-notes">
+                        <div>• Vu la loi n° 13-00 portant statut de la formation professionnelle privée promulguée par le Dahir n° 1-00-207 du 15 Safar 1421 (19 mai 2000) ;</div>
+                        <div>• Vu le décret n° 2.00.1016 du 28 Rabii I 1422 (21 Juin 2001) pris pour l'application de la loi n° 13.00 portant statut de la Formation Professionnelle Privée ;</div>
+                        <div>• Vu l'autorisation d'ouverture de l'établissement délivrée le 03/05/2023 sous le n° 6/01/4/2023.</div>
+                    </div>
+
+                    <div class="diploma-line">M. Mlle Mme : <strong>${data.name || "—"}</strong></div>
+                    <div class="diploma-line">Né le : <strong>${formatDateDMY(data.dob)}</strong> &nbsp;&nbsp; à : <strong>${data.birthplace || "—"}</strong></div>
+                    <div class="diploma-line" style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                        <span>Titulaire de la CIN n° : <strong>${data.cin || "—"}</strong></span>
+                        <span>Nationalité : <strong>MAROCAINE</strong></span>
+                    </div>
+                    <div class="diploma-line" style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                        <span>Inscrit(e) à l'établissement sous le n° : <strong>${data.code || "—"}</strong></span>
+                        <span>en date du : <strong>${formatDateDMY(data.regDate)}</strong></span>
+                    </div>
+
+                    <div style="font-size:0.75rem; margin-top:6px;">A subi avec succès les épreuves pour l'obtention du Diplôme de :</div>
+                    <div class="diploma-spec-box">
+                        <div class="diploma-spec-title">${specTitle}</div>
+                        <div class="diploma-promo">Promotion : <span>${data.promotion || "—"}</span></div>
+                    </div>
+
+                    <div style="font-size:0.74rem;">En foi de quoi, le présent diplôme lui a été délivré pour servir et valoir ce que de droit.</div>
+
+                    <div class="diploma-footer-row">
+                        <div>Signature du Directeur de l'établissement</div>
+                        <div>Fait à : <strong>Nador</strong></div>
+                    </div>
+
+                    <div class="diploma-address-bar">
+                        Rue Hassan II, N° 172-184, 4ème Etage, Nador • Tél : 0603 267 961
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateDiplomaPreview() {
+            if (!isCurrentAdmin()) return;
+            const previewEl = document.getElementById("diplomaSheetsPreview");
+            if (!previewEl) return;
+
+            const data = {
+                name: (document.getElementById("dip_name")?.value || "").trim(),
+                code: (document.getElementById("dip_code")?.value || "").trim(),
+                cin: (document.getElementById("dip_cin")?.value || "").trim(),
+                birthplace: (document.getElementById("dip_birthplace")?.value || "").trim(),
+                dob: document.getElementById("dip_dob")?.value || "",
+                regDate: document.getElementById("dip_regDate")?.value || "",
+                promotion: (document.getElementById("dip_promotion")?.value || "").trim()
+            };
+
+            const sheet1 = buildSingleDiplomaSheetHtml("SPECIALISATION PROFESSIONNELLE EN COIFFURE MIXTE", data);
+            const sheet2 = buildSingleDiplomaSheetHtml("SPECIALISATION PROFESSIONNELLE EN COLORATION ET PERMANENTE", data);
+            previewEl.innerHTML = sheet1 + sheet2;
+        }
+
+        function renderDiploma() {
+            const secDip = document.getElementById("sec-diploma");
+            const navDip = document.getElementById("nav-diploma");
+            if (!isCurrentAdmin()) {
+                if (secDip) secDip.classList.add("hidden");
+                if (navDip) {
+                    navDip.classList.add("hidden");
+                    navDip.classList.remove("active");
+                }
+                return;
+            }
+            if (navDip) navDip.classList.remove("hidden");
+
+            const sel = document.getElementById("dipStudentSelect");
+            if (!sel) return;
+
+            const prevVal = sel.value;
+            sel.innerHTML = `<option value="">-- اختار متدرب من اللائحة --</option>` + students.map(s =>
+                `<option value="${s.id}">${s.name} (# ${s.code})</option>`
+            ).join("");
+
+            if (prevVal && students.some(s => String(s.id) === String(prevVal))) {
+                sel.value = prevVal;
+            } else if (!diplomaInitialized && students.length) {
+                sel.value = String(students[0].id);
+                fillDiplomaFromStudent(students[0]);
+                diplomaInitialized = true;
+            }
+
+            renderDiplomaQuickMatches();
+            updateDiplomaPreview();
+        }
+
+        function printBothDiplomas() {
+            if (!isCurrentAdmin()) return;
+            updateDiplomaPreview();
+            window.print();
+        }
+
+        /* ---------------- الأرشيف ---------------- */
         function returnToActive(id) {
             const idx = students.findIndex(s => s.id === id);
             if (idx === -1) return;
             students[idx].diploma = false;
             saveAll();
             renderEverything();
-        }
-
-        function renderDiploma(dipStudents) {
-            const box = document.getElementById("diplomaListBox");
-            if (!dipStudents.length) {
-                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">ما كاين حتى واحد تسلم الدبلوم دابا.</div>`;
-                return;
-            }
-            box.innerHTML = dipStudents.map(s => {
-                const wa = toWaNumber(s.phone);
-                return `
-                    <div class="card">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                            <div>
-                                <h3>${s.name} <small style="color:#555;">(${s.code})</small></h3>
-                                <p style="font-size:0.82rem; color:#666; margin-top:4px;">تاريخ تسليم الديبليوم: ${formatDateDMY(s.diplomaDate)}</p>
-                            </div>
-                            <div style="display:flex; gap:6px;">
-                                ${wa ? `<a class="btn btn-whatsapp" style="padding:6px 10px; font-size:0.8rem;" target="_blank" href="https://wa.me/${wa}">واتساب</a>` : ""}
-                                <button class="btn btn-outline" style="padding:6px 10px; font-size:0.8rem;" onclick="openStudentForm('edit', ${s.id})">✏️ تعديل</button>
-                            </div>
-                        </div>
-                        <div style="margin-top:8px;">
-                            <button class="btn btn-green" style="padding:6px 12px; font-size:0.8rem;" onclick="returnToActive(${s.id})">↺ رجعو للنشيطين</button>
-                        </div>
-                    </div>
-                `;
-            }).join("");
         }
 
         function renderArchive(dipStudents = students.filter(s => Boolean(s.diploma))) {
@@ -1960,6 +2309,11 @@
             toggleAttSubView,
             setAttStatus,
             renderAttendance,
+            renderDiplomaQuickMatches,
+            onSelectDiplomaStudent,
+            pickDiplomaMatch,
+            updateDiplomaPreview,
+            printBothDiplomas,
             returnToActive,
             renderArchive
         });
