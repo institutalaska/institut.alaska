@@ -1154,9 +1154,13 @@
             window.open(`https://wa.me/${wa}?text=${msg}`, "_blank");
         }
 
-        /* ---------------- اقتراح الكود الذكي + منع تكرار الكود و CIN ---------------- */
+        /* ---------------- اقتراح الكود الذكي (بدون أكواد ALA) + منع تكرار الكود و CIN ---------------- */
         function normalizeCodeStr(code) {
             return (code || "").trim().replace(/\s+/g, "");
+        }
+
+        function isAlaCode(code) {
+            return /^ala\b|^ala[-_\s\d]/i.test((code || "").trim());
         }
 
         function normalizeCinStr(cin) {
@@ -1174,6 +1178,9 @@
 
             students.forEach(s => {
                 if (formMode === "edit" && editingStudentId !== null && String(s.id) === String(editingStudentId)) {
+                    return;
+                }
+                if (isAlaCode(s.code)) {
                     return;
                 }
                 const clean = normalizeCodeStr(s.code);
