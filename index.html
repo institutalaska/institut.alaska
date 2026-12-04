@@ -46,6 +46,8 @@
 
         .container { padding: 15px; max-width: 540px; margin: 0 auto; }
         .card { background-color: white; border-radius: 15px; padding: 15px; margin-bottom: 14px; border: 1px solid #E0DCD3; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
+        .card-clickable { cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
+        .card-clickable:hover { border-color: var(--gold-color); }
         .card-green { background-color: var(--card-green); color: white; border-color: var(--gold-color); }
         .section-shell { background: #FFFDF7; border: 2px solid var(--gold-color); border-radius: 18px; padding: 15px; margin-bottom: 15px; }
 
@@ -241,6 +243,7 @@
                         <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('studentSearch', renderStudentsList)">✕</button>
                     </div>
                 </div>
+                <p style="font-size:0.78rem; color:#666; margin-bottom:8px;">💡 كليكي على بطاقة المتدرب باش تفتح بطاقة المعلومات السريعة.</p>
                 <div id="studentsListBox"></div>
             </div>
 
@@ -392,6 +395,7 @@
                         <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('dipArchSearchInput', renderDiplomaArchive)">✕</button>
                     </div>
                 </div>
+                <p style="font-size:0.78rem; color:#666; margin-bottom:8px;">💡 كليكي على بطاقة المتدرب باش تفتح بطاقة المعلومات السريعة.</p>
                 <div id="dipArchCardsBox"></div>
             </div>
         </div>
@@ -404,6 +408,17 @@
             <button id="nav-attendance" class="nav-item" onclick="switchNav('attendance')">📋 الغياب</button>
             <button id="nav-diploma-archive" class="nav-item" onclick="switchNav('diploma-archive')">🏅 الديبلوم والأرشيف (<span id="navDipArchCount">0</span>)</button>
         </nav>
+    </div>
+
+    <!-- بطاقة المعلومات السريعة للمتدرب -->
+    <div id="quickInfoModal" class="modal hidden" onclick="if (event.target === this) closeQuickInfoModal()">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--gold-color); padding-bottom:10px; margin-bottom:12px;">
+                <h3>🪪 بطاقة المعلومات السريعة</h3>
+                <span style="cursor:pointer; font-weight:bold; font-size:1.2rem;" onclick="closeQuickInfoModal()">✕</span>
+            </div>
+            <div id="quickInfoBody"></div>
+        </div>
     </div>
 
     <!-- 3. استمارة موحدة للإضافة والتعديل بنفس المعلومات الكاملة -->
@@ -982,6 +997,106 @@
         function setDipArchYear(yr) {
             selectedDipArchYear = yr || "ALL";
             renderDiplomaArchive();
+        }
+
+        /* ---------------- بطاقة المعلومات السريعة للمتدرب ---------------- */
+        function getStudentLastAbsenceDate(studentId) {
+            const dates = Object.keys(attendance).sort().reverse();
+            for (const d of dates) {
+                if (attendance[d] && attendance[d][studentId] === "absent") {
+                    return d;
+                }
+            }
+            return null;
+        }
+
+        function openQuickInfoModal(studentId) {
+            const s = students.find(x => String(x.id) === String(studentId));
+            const modal = document.getElementById("quickInfoModal");
+            const body = document.getElementById("quickInfoBody");
+            if (!s || !modal || !body) return;
+
+            const cycleMonths = getStudentMonths(s.regDate);
+            const validSet = new Set(cycleMonths);
+            const paidMonths = Array.isArray(s.months) ? s.months.filter(m => validSet.has(m)) : [];
+            const unpaidMonths = cycleMonths.filter(m => !paidMonths.includes(m));
+            const paidCount = paidMonths.length + (s.regFee ? 1 : 0) + (s.examFee ? 1 : 0);
+
+            const lastAbs = getStudentLastAbsenceDate(s.id);
+            const streak = getMaxConsecutiveAbsences(s.id);
+            const wa = toWaNumber(s.phone);
+            const adminView = isCurrentAdmin();
+
+            body.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px;">
+                    <div>
+                        <h2 style="font-size:1.15rem;">${s.name}</h2>
+                        <small style="color:#666;">${s.diploma ? "🏅 في الديبلوم والأرشيف" : "🟢 متدرب نشيط"}</small>
+                    </div>
+                    <span class="badge-code"># ${s.code || "—"}</span>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field-box"><span class="field-label">الهاتف</span><span class="field-val">${s.phone || "—"}</span></div>
+                    <div class="field-box"><span class="field-label">رقم CIN</span><span class="field-val">${s.cin || "—"}</span></div>
+                    <div class="field-box"><span class="field-label">المستوى الدراسي</span><span class="field-val">${s.niveau || "—"}</span></div>
+                    <div class="field-box"><span class="field-label">رقم مسار</span><span class="field-val">${s.massar || "—"}</span></div>
+                    <div class="field-box"><span class="field-label">تاريخ الازدياد</span><span class="field-val">${formatDateDMY(s.dob)}</span></div>
+                    <div class="field-box"><span class="field-label">تاريخ التسجيل</span><span class="field-val">${formatDateDMY(s.regDate)}</span></div>
+                </div>
+
+                ${s.diploma ? `
+                    <div class="field-box"><span class="field-label">تاريخ تسليم الديبليوم</span><span class="field-val">${formatDateDMY(s.diplomaDate)}</span></div>
+                ` : ""}
+
+                <div class="field-box">
+                    <span class="field-label">حالة الخلاص</span>
+                    <span class="field-val" style="color:${paidCount === 14 ? "var(--green-text)" : "#1A1A1A"};">خلص ${paidCount} من 14</span>
+                    <div style="margin-top:6px; font-size:0.8rem;">
+                        <span class="${s.regFee ? "chip-paid" : "chip-unpaid"}">${s.regFee ? "✓ " : ""}رسوم التسجيل</span>
+                        <span class="${s.examFee ? "chip-paid" : "chip-unpaid"}">${s.examFee ? "✓ " : ""}رسوم الامتحان</span>
+                    </div>
+                    <div style="margin-top:6px;">
+                        ${paidMonths.length ? paidMonths.map(m => `<span class="chip-paid">✓ ${m}</span>`).join("") : `<span style="font-size:0.78rem; color:#777;">ما كاين حتى شهر مخلص</span>`}
+                    </div>
+                    ${unpaidMonths.length ? `
+                        <div style="margin-top:6px;">
+                            <small style="display:block; color:#666; margin-bottom:3px;">شهور باقية:</small>
+                            ${unpaidMonths.map(m => `<span class="chip-unpaid">${m}</span>`).join("")}
+                        </div>
+                    ` : ""}
+                </div>
+
+                <div class="grid-2">
+                    <div class="field-box">
+                        <span class="field-label">آخر غياب</span>
+                        <span class="field-val">${lastAbs ? formatDateDMY(lastAbs) : "لا يوجد غياب"}</span>
+                    </div>
+                    <div class="field-box">
+                        <span class="field-label">غياب متتابع أقصى</span>
+                        <span class="field-val">${streak} ${streak === 1 ? "حصة" : "حصص"}</span>
+                    </div>
+                </div>
+
+                <div class="field-box">
+                    <span class="field-label">ملاحظة</span>
+                    <span class="field-val" style="font-weight:600;">${s.note && s.note.trim() ? s.note : "لا توجد ملاحظة"}</span>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                    ${wa ? `<a class="btn btn-whatsapp" style="flex:1;" target="_blank" href="https://wa.me/${wa}">واتساب</a>` : ""}
+                    ${s.phone ? `<a class="btn btn-call" style="flex:1;" href="tel:${s.phone}">📞 اتصال</a>` : ""}
+                    <button class="btn btn-gold" style="flex:1.2;" onclick="closeQuickInfoModal(); openStudentForm('edit', ${s.id})">✏️ تعديل</button>
+                    ${!s.diploma && adminView ? `<button class="btn btn-danger" style="width:100%;" onclick="closeQuickInfoModal(); deleteStudentPermanently(${s.id})">🗑️ مسح نهائي (أدمن)</button>` : ""}
+                </div>
+            `;
+
+            modal.classList.remove("hidden");
+        }
+
+        function closeQuickInfoModal() {
+            const modal = document.getElementById("quickInfoModal");
+            if (modal) modal.classList.add("hidden");
         }
 
         function renderEverything() {
@@ -1594,7 +1709,7 @@
                 const paid = monthsCount + (s.regFee ? 1 : 0) + (s.examFee ? 1 : 0);
                 const wa = toWaNumber(s.phone);
                 return `
-                    <div class="card">
+                    <div class="card card-clickable" onclick="openQuickInfoModal(${s.id})">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <h3>${s.name}</h3>
                             <span class="badge-code"># ${s.code}</span>
@@ -1602,7 +1717,7 @@
                         <p style="color:#666; font-size:0.82rem; margin-top:4px;">📱 ${s.phone} ${s.cin ? `• CIN: ${s.cin}` : ""}</p>
                         <p style="color:#666; font-size:0.82rem;">الخلاص: ${paid}/14 • التسجيل: ${formatDateDMY(s.regDate)}</p>
                         ${s.note ? `<p style="background:#FAF8F2; padding:6px 8px; border-radius:8px; font-size:0.82rem; margin-top:6px;">📝 ${s.note}</p>` : ""}
-                        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+                        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;" onclick="event.stopPropagation()">
                             ${wa ? `<a class="btn btn-whatsapp" target="_blank" href="https://wa.me/${wa}">واتساب</a>` : ""}
                             <button class="btn btn-outline" onclick="openStudentForm('edit', ${s.id})">✏️ تعديل</button>
                             ${adminView ? `<button class="btn btn-danger" onclick="deleteStudentPermanently(${s.id})">🗑️ مسح (أدمن)</button>` : ""}
@@ -2075,7 +2190,7 @@
                 const allPaid = paid === 14;
                 const wa = toWaNumber(s.phone);
                 return `
-                    <div class="card">
+                    <div class="card card-clickable" onclick="openQuickInfoModal(${s.id})">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                             <span class="arch-pill">تسلم الديبليوم ✓ • الديبلوم والأرشيف</span>
                             <span class="badge-code"># ${s.code}</span>
@@ -2088,11 +2203,11 @@
                             <span class="field-val" style="${allPaid ? "color:var(--green-text);" : ""}">${allPaid ? "✓ خلص كلشي" : `خلص ${paid} من 14`}</span>
                         </div>
                         ${s.note ? `<p style="font-size:0.84rem; color:#555; margin-bottom:8px;">📝 ${s.note}</p>` : ""}
-                        <div style="display:flex; gap:8px; margin-bottom:8px;">
+                        <div style="display:flex; gap:8px; margin-bottom:8px;" onclick="event.stopPropagation()">
                             ${wa ? `<a class="btn btn-whatsapp" style="flex:1;" target="_blank" href="https://wa.me/${wa}">واتساب</a>` : ""}
                             ${s.phone ? `<a class="btn btn-call" style="flex:1;" href="tel:${s.phone}">📞 اتصال</a>` : ""}
                         </div>
-                        <div style="display:flex; gap:8px;">
+                        <div style="display:flex; gap:8px;" onclick="event.stopPropagation()">
                             <button class="btn btn-outline" style="flex:1;" onclick="openStudentForm('edit', ${s.id})">✏️ تعديل</button>
                             <button class="btn btn-green" style="flex:1.4;" onclick="returnToActive(${s.id})">↺ رجعو للنشيطين</button>
                         </div>
@@ -2110,6 +2225,8 @@
             clearSearchInput,
             setStudentsYear,
             setDipArchYear,
+            openQuickInfoModal,
+            closeQuickInfoModal,
             openAddUserModal,
             openEditUserModal,
             closeUserModal,
