@@ -406,9 +406,10 @@
                 <div class="input-group">
                     <label>كود المتدرب / Code Stagiaire *</label>
                     <div style="display:flex; gap:8px;">
-                        <input type="text" id="f_code" placeholder="مثال: 01/26">
+                        <input type="text" id="f_code" placeholder="مثال: 01/26" oninput="checkDuplicateHints()">
                         <button type="button" class="btn btn-gold" style="white-space:nowrap;" onclick="suggestCode()"># اقتراح كود</button>
                     </div>
+                    <small id="f_codeHint" style="display:none; color:var(--red-text); font-weight:bold; margin-top:4px;"></small>
                 </div>
                 <div class="input-group">
                     <label>الاسم الكامل *</label>
@@ -421,7 +422,8 @@
                     </div>
                     <div class="input-group">
                         <label>رقم البطاقة الوطنية / CIN</label>
-                        <input type="text" id="f_cin" placeholder="مثال: AB123456">
+                        <input type="text" id="f_cin" placeholder="مثال: AB123456" oninput="checkDuplicateHints()" onblur="normalizeCinField()">
+                        <small id="f_cinHint" style="display:none; color:var(--red-text); font-weight:bold; margin-top:4px;"></small>
                     </div>
                 </div>
                 <div class="grid-2">
@@ -534,6 +536,14 @@
             const m = String(now.getMonth() + 1).padStart(2, "0");
             const d = String(now.getDate()).padStart(2, "0");
             return `${y}-${m}-${d}`;
+        }
+
+        function getCurrentYearShort() {
+            const regDateVal = document.getElementById("f_regDate")?.value;
+            if (regDateVal && /^\d{4}-\d{2}-\d{2}$/.test(regDateVal)) {
+                return regDateVal.slice(2, 4);
+            }
+            return String(new Date().getFullYear()).slice(-2);
         }
 
         function initLiveDateInputs() {
@@ -1144,12 +1154,115 @@
             window.open(`https://wa.me/${wa}?text=${msg}`, "_blank");
         }
 
-        /* ---------------- المتدربين + الاستمارة الموحدة + المسح النهائي (للأدمن فقط) ---------------- */
-        function suggestCode() {
-            const num = String(students.length + 1).padStart(2, "0");
-            document.getElementById("f_code").value = `${num}/26`;
+        /* ---------------- اقتراح الكود الذكي + منع تكرار الكود و CIN ---------------- */
+        function normalizeCodeStr(code) {
+            return (code || "").trim().replace(/\s+/g, "");
         }
 
+        function normalizeCinStr(cin) {
+            return (cin || "").trim().replace(/\s+/g, "").toUpperCase();
+        }
+
+        function normalizePhoneStr(phone) {
+            return (phone || "").replace(/\D/g, "");
+        }
+
+        function suggestCode() {
+            const yearShort = getCurrentYearShort();
+            const pattern = new RegExp(`^(\\d+)\\s*\\/\\s*${yearShort}$`);
+            let maxSeq = 0;
+
+            students.forEach(s => {
+                if (formMode === "edit" && editingStudentId !== null && String(s.id) === String(editingStudentId)) {
+                    return;
+                }
+                const clean = normalizeCodeStr(s.code);
+                const m = clean.match(pattern);
+                if (m) {
+                    const n = parseInt(m[1], 10);
+                    if (!Number.isNaN(n) && n > maxSeq) {
+                        maxSeq = n;
+                    }
+                }
+            });
+
+            const nextNum = String(maxSeq + 1).padStart(2, "0");
+            document.getElementById("f_code").value = `${nextNum}/${yearShort}`;
+            checkDuplicateHints();
+        }
+
+        function normalizeCinField() {
+            const el = document.getElementById("f_cin");
+            if (!el) return;
+            el.value = normalizeCinStr(el.value);
+            checkDuplicateHints();
+        }
+
+        function findDuplicateCodeStudent(codeVal) {
+            const target = normalizeCodeStr(codeVal).toLowerCase();
+            if (!target) return null;
+            return students.find(s => {
+                if (formMode === "edit" && editingStudentId !== null && String(s.id) === String(editingStudentId)) {
+                    return false;
+                }
+                return normalizeCodeStr(s.code).toLowerCase() === target;
+            }) || null;
+        }
+
+        function findDuplicateCinStudent(cinVal) {
+            const target = normalizeCinStr(cinVal);
+            if (!target) return null;
+            return students.find(s => {
+                if (formMode === "edit" && editingStudentId !== null && String(s.id) === String(editingStudentId)) {
+                    return false;
+                }
+                return normalizeCinStr(s.cin) === target;
+            }) || null;
+        }
+
+        function findDuplicatePhoneStudent(phoneVal) {
+            const target = normalizePhoneStr(phoneVal);
+            if (!target) return null;
+            return students.find(s => {
+                if (formMode === "edit" && editingStudentId !== null && String(s.id) === String(editingStudentId)) {
+                    return false;
+                }
+                return normalizePhoneStr(s.phone) === target;
+            }) || null;
+        }
+
+        function checkDuplicateHints() {
+            const codeHintEl = document.getElementById("f_codeHint");
+            const cinHintEl = document.getElementById("f_cinHint");
+            const codeVal = document.getElementById("f_code")?.value || "";
+            const cinVal = document.getElementById("f_cin")?.value || "";
+
+            if (codeHintEl) {
+                const dupCode = findDuplicateCodeStudent(codeVal);
+                if (dupCode) {
+                    const place = dupCode.diploma ? "في الديبلوم والأرشيف" : "في النشيطين";
+                    codeHintEl.textContent = `⚠️ هاد الكود مستعمل ديجا عند "${dupCode.name}" (${place})!`;
+                    codeHintEl.style.display = "block";
+                } else {
+                    codeHintEl.textContent = "";
+                    codeHintEl.style.display = "none";
+                }
+            }
+
+            if (cinHintEl) {
+                const dupCin = findDuplicateCinStudent(cinVal);
+                if (dupCin) {
+                    const place = dupCin.diploma ? "في الديبلوم والأرشيف" : "في النشيطين";
+                    cinHintEl.textContent = `⚠️ رقم CIN هادا مسجل من قبل عند "${dupCin.name}" (${place})!`;
+                    cinHintEl.style.display = "block";
+                } else {
+                    cinHintEl.textContent = "";
+                    cinHintEl.style.display = "none";
+                }
+            }
+        }
+
+        /* ---------------- المتدربين + الاستمارة الموحدة + المسح النهائي (للأدمن فقط) ---------------- */
         function onRegDateChange() {
             const regVal = document.getElementById("f_regDate").value;
             const validMonths = getStudentMonths(regVal);
@@ -1245,7 +1358,7 @@
                 document.getElementById("f_code").value = s.code || "";
                 document.getElementById("f_name").value = s.name || "";
                 document.getElementById("f_phone").value = s.phone || "";
-                document.getElementById("f_cin").value = s.cin || "";
+                document.getElementById("f_cin").value = normalizeCinStr(s.cin || "");
                 document.getElementById("f_niveau").value = s.niveau || "";
                 document.getElementById("f_massar").value = s.massar || "";
                 document.getElementById("f_dob").value = s.dob || "";
@@ -1260,6 +1373,7 @@
                     months: Array.isArray(s.months) ? [...s.months] : []
                 };
             }
+            checkDuplicateHints();
             updateFeeUI();
             buildMonthsGrid();
             updateFormSummary();
@@ -1277,6 +1391,33 @@
                 return;
             }
 
+            const yearShort = getCurrentYearShort();
+            const rawCodeInput = normalizeCodeStr(document.getElementById("f_code").value);
+            const newCode = rawCodeInput || `${String(students.length + 1).padStart(2, "0")}/${yearShort}`;
+            const cleanCin = normalizeCinStr(document.getElementById("f_cin").value);
+            document.getElementById("f_cin").value = cleanCin;
+
+            const dupCode = findDuplicateCodeStudent(newCode);
+            if (dupCode) {
+                const place = dupCode.diploma ? "في الديبلوم والأرشيف" : "في النشيطين";
+                const okDupCode = confirm(`⚠️ تنبيه: الكود "${newCode}" كاين ديجا عند "${dupCode.name}" (${place}).\nواش متأكد بغيتي تستعمل نفس الكود رغم هاد التكرار؟`);
+                if (!okDupCode) return;
+            }
+
+            const dupCin = findDuplicateCinStudent(cleanCin);
+            if (dupCin) {
+                const place = dupCin.diploma ? "في الديبلوم والأرشيف" : "في النشيطين";
+                const okDupCin = confirm(`⚠️ تنبيه: رقم البطاقة الوطنية CIN "${cleanCin}" مسجل من قبل عند "${dupCin.name}" (${place}).\nواش متأكد بغيتي تحفظو رغم أنه مكرر؟`);
+                if (!okDupCin) return;
+            }
+
+            const dupPhone = findDuplicatePhoneStudent(phone);
+            if (dupPhone) {
+                const place = dupPhone.diploma ? "في الديبلوم والأرشيف" : "في النشيطين";
+                const okDupPhone = confirm(`ملاحظة: رقم الهاتف "${phone}" كاين ديجا عند "${dupPhone.name}" (${place}). واش نكملو الحفظ؟`);
+                if (!okDupPhone) return;
+            }
+
             const todayStr = getTodayStr();
             const isDip = document.getElementById("f_diploma").checked;
             let dipDate = document.getElementById("f_diplomaDate").value;
@@ -1286,11 +1427,9 @@
             const validMonthsSet = new Set(getStudentMonths(regDateVal));
             const cleanMonths = [...new Set((formState.months || []).filter(m => validMonthsSet.has(m)))];
 
-            const newCode = document.getElementById("f_code").value.trim() || `${String(students.length + 1).padStart(2, "0")}/26`;
-
             if (formMode === "edit" && editingStudentId !== null) {
                 const oldStudent = students.find(s => s.id === editingStudentId);
-                if (oldStudent && oldStudent.code !== newCode) {
+                if (oldStudent && normalizeCodeStr(oldStudent.code) !== newCode) {
                     const okCode = confirm(`تأكيد: واش بغيتي تبدل كود المتدرب من "${oldStudent.code}" إلى "${newCode}"؟`);
                     if (!okCode) return;
                 }
@@ -1300,7 +1439,7 @@
                 code: newCode,
                 name,
                 phone,
-                cin: document.getElementById("f_cin").value.trim(),
+                cin: cleanCin,
                 niveau: document.getElementById("f_niveau").value.trim(),
                 massar: document.getElementById("f_massar").value.trim(),
                 dob: document.getElementById("f_dob").value,
@@ -1890,6 +2029,8 @@
             addCustomTemplate,
             sendWhatsAppMsg,
             suggestCode,
+            normalizeCinField,
+            checkDuplicateHints,
             onRegDateChange,
             toggleFee,
             clearMonths,
