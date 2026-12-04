@@ -66,6 +66,11 @@
         .arch-pill { background: #5C5028; color: white; padding: 3px 9px; border-radius: 9px; font-size: 0.75rem; font-weight: bold; display: inline-block; }
         .count-badge { background: #4E4322; color: white; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; }
 
+        /* Year Filter Pills */
+        .year-filter-bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+        .year-pill-btn { padding: 7px 14px; border-radius: 20px; border: 1px solid #C8C0AE; background: #FFF; color: #333; font-weight: 700; font-size: 0.84rem; cursor: pointer; transition: all 0.15s ease; }
+        .year-pill-btn.active { background: var(--header-bg); color: var(--gold-color); border-color: var(--header-bg); font-weight: 800; }
+
         /* Grids & Controls */
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
@@ -226,6 +231,7 @@
                     <h2>المتدربين النشيطين</h2>
                     <button class="btn btn-green" onclick="openStudentForm('create')">+ زيد متدرب جديد</button>
                 </div>
+                <div id="studentsYearFilterBar" class="year-filter-bar"></div>
                 <div class="input-group">
                     <div class="search-wrap">
                         <input type="text" id="studentSearch" placeholder="🔍 قلب بالسمية، الكود، النمرة، ولا CIN..." oninput="renderStudentsList()">
@@ -373,6 +379,7 @@
                 <p style="font-size:0.84rem; color:#444; margin-bottom:10px;">
                     هنا كاينين جميع المتدربين اللي تسلمو الديبليوم بالمعلومات ديالهم، تاريخ التسليم، حالة الخلاص، والملاحظات، وتقدر ترجعهم للنشيطين إلا غلطتي.
                 </p>
+                <div id="dipArchYearFilterBar" class="year-filter-bar"></div>
                 <div class="input-group">
                     <div class="search-wrap">
                         <input type="text" id="dipArchSearchInput" placeholder="🔍 قلب في الديبلوم والأرشيف: السمية، الكود، النمرة..." oninput="renderDiplomaArchive()">
@@ -538,6 +545,15 @@
             return `${y}-${m}-${d}`;
         }
 
+        function getRegistrationYear(student) {
+            const reg = (student && student.regDate) ? String(student.regDate).trim() : "";
+            const match = reg.match(/^(\d{4})/);
+            if (match && match[1]) {
+                return match[1];
+            }
+            return String(new Date().getFullYear());
+        }
+
         function getCurrentYearShort() {
             const regDateVal = document.getElementById("f_regDate")?.value;
             if (regDateVal && /^\d{4}-\d{2}-\d{2}$/.test(regDateVal)) {
@@ -675,6 +691,9 @@
         let formMode = "create";
         let editingStudentId = null;
         let formState = { regFee: false, examFee: false, months: [] };
+
+        let selectedStudentsYear = "ALL";
+        let selectedDipArchYear = "ALL";
 
         let walletFilter = "week";
         let walletHistoryStudentId = null;
@@ -924,6 +943,40 @@
             const clean = (phone || "").replace(/\D/g, "");
             if (!clean) return "";
             return clean.startsWith("0") ? "212" + clean.slice(1) : clean;
+        }
+
+        function getAvailableYears(list) {
+            const yearsSet = new Set();
+            list.forEach(s => {
+                yearsSet.add(getRegistrationYear(s));
+            });
+            return Array.from(yearsSet).sort((a, b) => Number(b) - Number(a));
+        }
+
+        function renderYearFilterBar(containerId, list, selectedYear, onSelectFnName) {
+            const bar = document.getElementById(containerId);
+            if (!bar) return;
+            const years = getAvailableYears(list);
+            const pills = [
+                `<button type="button" class="year-pill-btn ${selectedYear === "ALL" ? "active" : ""}" onclick="${onSelectFnName}('ALL')">الكل (${list.length})</button>`
+            ];
+            years.forEach(yr => {
+                const yrCount = list.filter(s => getRegistrationYear(s) === yr).length;
+                pills.push(
+                    `<button type="button" class="year-pill-btn ${selectedYear === yr ? "active" : ""}" onclick="${onSelectFnName}('${yr}')">${yr} (${yrCount})</button>`
+                );
+            });
+            bar.innerHTML = pills.join("");
+        }
+
+        function setStudentsYear(yr) {
+            selectedStudentsYear = yr;
+            renderStudentsList();
+        }
+
+        function setDipArchYear(yr) {
+            selectedDipArchYear = yr;
+            renderDiplomaArchive();
         }
 
         function renderEverything() {
@@ -1498,9 +1551,19 @@
         }
 
         function renderStudentsList() {
+            const activeAll = students.filter(s => !s.diploma);
+            const availableYears = getAvailableYears(activeAll);
+            if (selectedStudentsYear !== "ALL" && !availableYears.includes(selectedStudentsYear)) {
+                selectedStudentsYear = "ALL";
+            }
+            renderYearFilterBar("studentsYearFilterBar", activeAll, selectedStudentsYear, "setStudentsYear");
+
             const q = (document.getElementById("studentSearch")?.value || "").toLowerCase().trim();
             const box = document.getElementById("studentsListBox");
-            const active = students.filter(s => !s.diploma).filter(s => {
+            const active = activeAll.filter(s => {
+                if (selectedStudentsYear !== "ALL" && getRegistrationYear(s) !== selectedStudentsYear) {
+                    return false;
+                }
                 if (!q) return true;
                 return (
                     (s.name && s.name.toLowerCase().includes(q)) ||
@@ -1511,7 +1574,10 @@
             });
 
             if (active.length === 0) {
-                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">ما كاين حتى متدرب نشيط.</div>`;
+                const emptyMsg = selectedStudentsYear === "ALL"
+                    ? "ما كاين حتى متدرب نشيط."
+                    : `ما كاين حتى متدرب نشيط مسجل في سنة ${selectedStudentsYear}.`;
+                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">${emptyMsg}</div>`;
                 return;
             }
 
@@ -1969,9 +2035,18 @@
         }
 
         function renderDiplomaArchive(dipArchStudents = students.filter(s => Boolean(s.diploma))) {
+            const availableYears = getAvailableYears(dipArchStudents);
+            if (selectedDipArchYear !== "ALL" && !availableYears.includes(selectedDipArchYear)) {
+                selectedDipArchYear = "ALL";
+            }
+            renderYearFilterBar("dipArchYearFilterBar", dipArchStudents, selectedDipArchYear, "setDipArchYear");
+
             const q = (document.getElementById("dipArchSearchInput")?.value || "").toLowerCase().trim();
             const box = document.getElementById("dipArchCardsBox");
             const filtered = dipArchStudents.filter(s => {
+                if (selectedDipArchYear !== "ALL" && getRegistrationYear(s) !== selectedDipArchYear) {
+                    return false;
+                }
                 if (!q) return true;
                 return (
                     (s.name && s.name.toLowerCase().includes(q)) ||
@@ -1981,7 +2056,10 @@
             });
 
             if (!filtered.length) {
-                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">ما كاين حتى متدرب في الديبلوم والأرشيف.</div>`;
+                const emptyMsg = selectedDipArchYear === "ALL"
+                    ? "ما كاين حتى متدرب في الديبلوم والأرشيف."
+                    : `ما كاين حتى متدرب في الديبلوم والأرشيف مسجل في سنة ${selectedDipArchYear}.`;
+                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">${emptyMsg}</div>`;
                 return;
             }
 
@@ -2025,6 +2103,8 @@
             logout,
             switchNav,
             clearSearchInput,
+            setStudentsYear,
+            setDipArchYear,
             openAddUserModal,
             openEditUserModal,
             closeUserModal,
