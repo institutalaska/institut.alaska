@@ -111,6 +111,11 @@
 
         .user-row { display: flex; justify-content: space-between; align-items: center; background: #FAF8F2; border: 1px solid #E5DFD0; border-radius: 10px; padding: 10px; margin-bottom: 8px; gap: 8px; }
 
+        .search-wrap { position: relative; display: flex; align-items: center; }
+        .search-wrap input { padding-left: 36px; }
+        .clear-search-btn { position: absolute; left: 8px; background: #E9E4D8; color: #333; border: none; width: 22px; height: 22px; border-radius: 50%; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .clear-search-btn:hover { background: #D8D1C0; }
+
         .input-group { margin-bottom: 11px; }
         .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.84rem; }
         .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 9px 10px; border: 1px solid #CCC; border-radius: 9px; font-size: 0.9rem; background: white; }
@@ -222,7 +227,10 @@
                     <button class="btn btn-green" onclick="openStudentForm('create')">+ زيد متدرب جديد</button>
                 </div>
                 <div class="input-group">
-                    <input type="text" id="studentSearch" placeholder="🔍 قلب بالسمية، الكود، النمرة، ولا CIN..." oninput="renderStudentsList()">
+                    <div class="search-wrap">
+                        <input type="text" id="studentSearch" placeholder="🔍 قلب بالسمية، الكود، النمرة، ولا CIN..." oninput="renderStudentsList()">
+                        <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('studentSearch', renderStudentsList)">✕</button>
+                    </div>
                 </div>
                 <div id="studentsListBox"></div>
             </div>
@@ -271,7 +279,10 @@
                         <button id="clearWalletStudentBtn" type="button" class="btn btn-outline hidden" style="padding:4px 9px; font-size:0.76rem;" onclick="clearWalletStudentHistory()">مسح الاختيار</button>
                     </div>
                     <div class="input-group">
-                        <input type="text" id="walletStudentSearch" placeholder="كتب السمية، الكود، ولا CIN وكليكي على المتدرب..." oninput="renderWalletStudentSearch()">
+                        <div class="search-wrap">
+                            <input type="text" id="walletStudentSearch" placeholder="كتب السمية، الكود، ولا CIN وكليكي على المتدرب..." oninput="renderWalletStudentSearch()">
+                            <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('walletStudentSearch', renderWalletStudentSearch)">✕</button>
+                        </div>
                     </div>
                     <div id="walletStudentSearchResults"></div>
                     <div id="walletStudentHistoryCard" style="margin-top:10px;"></div>
@@ -287,7 +298,10 @@
                 <div id="stepPickStudent" class="card">
                     <h3 style="margin-bottom:8px;">تسجيل خلاص جديد — اختار المتدرب</h3>
                     <div class="input-group">
-                        <input type="text" id="paySearchInput" placeholder="قلب بالسمية، الكود، ولا CIN..." oninput="renderStudentPicker()">
+                        <div class="search-wrap">
+                            <input type="text" id="paySearchInput" placeholder="قلب بالسمية، الكود، ولا CIN..." oninput="renderStudentPicker()">
+                            <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('paySearchInput', renderStudentPicker)">✕</button>
+                        </div>
                     </div>
                     <div id="studentPickerList"></div>
                 </div>
@@ -372,7 +386,10 @@
                     هنا غير اللي درتي ليهم «تسلم الديبليوم؟ نعم» بالمعلومات ديالهم كاملة، وتقدر ترجعهم للنشيطين إلا غلطتي.
                 </p>
                 <div class="input-group">
-                    <input type="text" id="archSearchInput" placeholder="🔍 قلب في الأرشيف: السمية، الكود، النمرة..." oninput="renderArchive()">
+                    <div class="search-wrap">
+                        <input type="text" id="archSearchInput" placeholder="🔍 قلب في الأرشيف: السمية، الكود، النمرة..." oninput="renderArchive()">
+                        <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('archSearchInput', () => renderArchive())">✕</button>
+                    </div>
                 </div>
                 <div id="archiveCardsBox"></div>
             </div>
@@ -668,6 +685,17 @@
         let selectedItemsToPay = { regFee: false, examFee: false, months: [] };
         let isApplyingCloudUpdate = false;
 
+        function isCurrentAdmin() {
+            return Boolean(currentUser && currentUser.role === "admin");
+        }
+
+        function clearSearchInput(inputId, callback) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            el.value = "";
+            if (typeof callback === "function") callback();
+        }
+
         function setSyncBadge(text) {
             const el = document.getElementById("cloudSyncStatus");
             if (el) el.textContent = text;
@@ -754,13 +782,13 @@
             document.getElementById('passInput').value = '';
         }
 
-        /* ---------------- إدارة الحسابات للأدمن (تعديل الاسم والمود باس والصلاحية) ---------------- */
+        /* ---------------- إدارة الحسابات للأدمن (تعديل الاسم والمود باس والصلاحية مع تأكيد) ---------------- */
         function renderUsersAdminSection() {
             const card = document.getElementById("adminUsersCard");
             const listEl = document.getElementById("usersListSection");
             if (!card || !listEl) return;
 
-            if (!currentUser || currentUser.role !== "admin") {
+            if (!isCurrentAdmin()) {
                 card.classList.add("hidden");
                 return;
             }
@@ -830,9 +858,20 @@
                     alert("عفاك دخل الكود السري!");
                     return;
                 }
+                const okAdd = confirm(`تأكيد: واش بغيتي تزيد الحساب "${username}" بصلاحية (${role === "admin" ? "أدمن" : "أوبراتور"})؟`);
+                if (!okAdd) return;
                 users.push({ username, passwordHash: btoa(pass), role });
             } else {
                 const prevUser = users[editingUserIdx];
+                const changes = [];
+                if (prevUser.username !== username) changes.push(`الاسم: من "${prevUser.username}" إلى "${username}"`);
+                if (pass) changes.push("المود باس الجديد");
+                if (prevUser.role !== role) changes.push(`الصلاحية: إلى "${role === "admin" ? "أدمن" : "أوبراتور"}"`);
+
+                const summaryText = changes.length ? changes.join(" • ") : "تأكيد حفظ بيانات الحساب";
+                const okEdit = confirm(`تأكيد التغيير على الحساب:\n${summaryText}`);
+                if (!okEdit) return;
+
                 const updatedHash = pass ? btoa(pass) : prevUser.passwordHash;
                 users[editingUserIdx] = {
                     username,
@@ -849,7 +888,7 @@
             saveAll();
             closeUserModal();
             renderUsersAdminSection();
-            alert("تم حفظ الحساب بنجاح!");
+            alert("تم تأكيد وحفظ الحساب بنجاح!");
         }
 
         function deleteUser(idx) {
@@ -858,7 +897,7 @@
                 alert("ما تقدرش تمسح الحساب اللي داخل بيه دابا!");
                 return;
             }
-            if (confirm(`واش متأكد بغيتي تمسح حساب "${target.username}"؟`)) {
+            if (confirm(`تأكيد: واش متأكد بغيتي تمسح حساب "${target.username}" نهائياً؟`)) {
                 users.splice(idx, 1);
                 saveAll();
                 renderUsersAdminSection();
@@ -1262,8 +1301,18 @@
             const validMonthsSet = new Set(getStudentMonths(regDateVal));
             const cleanMonths = [...new Set((formState.months || []).filter(m => validMonthsSet.has(m)))];
 
+            const newCode = document.getElementById("f_code").value.trim() || `${String(students.length + 1).padStart(2, "0")}/26`;
+
+            if (formMode === "edit" && editingStudentId !== null) {
+                const oldStudent = students.find(s => s.id === editingStudentId);
+                if (oldStudent && oldStudent.code !== newCode) {
+                    const okCode = confirm(`تأكيد: واش بغيتي تبدل كود المتدرب من "${oldStudent.code}" إلى "${newCode}"؟`);
+                    if (!okCode) return;
+                }
+            }
+
             const payload = {
-                code: document.getElementById("f_code").value.trim() || `${String(students.length + 1).padStart(2, "0")}/26`,
+                code: newCode,
                 name,
                 phone,
                 cin: document.getElementById("f_cin").value.trim(),
@@ -1292,7 +1341,7 @@
         }
 
         function deleteStudentPermanently(id) {
-            if (!currentUser || currentUser.role !== "admin") {
+            if (!isCurrentAdmin()) {
                 alert("عذراً، المسح النهائي للمتدرب مسموح بيه غير للأدمن!");
                 return;
             }
@@ -1335,7 +1384,7 @@
                 return;
             }
 
-            const isAdmin = currentUser && currentUser.role === "admin";
+            const adminView = isCurrentAdmin();
 
             box.innerHTML = active.map(s => {
                 const validSet = new Set(getStudentMonths(s.regDate));
@@ -1354,14 +1403,14 @@
                         <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
                             ${wa ? `<a class="btn btn-whatsapp" target="_blank" href="https://wa.me/${wa}">واتساب</a>` : ""}
                             <button class="btn btn-outline" onclick="openStudentForm('edit', ${s.id})">✏️ تعديل</button>
-                            ${isAdmin ? `<button class="btn btn-danger" onclick="deleteStudentPermanently(${s.id})">🗑️ مسح (أدمن)</button>` : ""}
+                            ${adminView ? `<button class="btn btn-danger" onclick="deleteStudentPermanently(${s.id})">🗑️ مسح (أدمن)</button>` : ""}
                         </div>
                     </div>
                 `;
             }).join("");
         }
 
-        /* ---------------- المحفظة وسجل الخلاص والبحث بمتدرب + مسح الخلاص للأدمن ---------------- */
+        /* ---------------- المحفظة وسجل الخلاص والبحث بمتدرب (تفاصيل الأوبيراتور والتاريخ للأدمن فقط) ---------------- */
         function getCurrentWeekRange() {
             const now = new Date();
             const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -1409,7 +1458,7 @@
         }
 
         function deletePaymentRecord(txId) {
-            if (!currentUser || currentUser.role !== "admin") {
+            if (!isCurrentAdmin()) {
                 alert("عذراً، إلغاء أو حيد الخلاص مسموح بيه غير للأدمن!");
                 return;
             }
@@ -1486,7 +1535,7 @@
             }
 
             clearBtn.classList.remove("hidden");
-            const isAdmin = currentUser && currentUser.role === "admin";
+            const adminView = isCurrentAdmin();
 
             const studentTx = payments
                 .filter(p => String(p.studentId) === String(s.id))
@@ -1499,13 +1548,14 @@
             const txHtml = studentTx.length
                 ? studentTx.map(tx => `
                     <div class="history-tx-item">
+                        ${adminView ? `
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
                             <span class="badge-code">📅 ${formatDateDMY(tx.date)}</span>
-                            <small style="color:#666; font-weight:bold;">بواسطة: ${tx.operator || 'غير محدد'}</small>
-                        </div>
+                            <small style="color:#666; font-weight:bold;">الأوبيراتور: ${tx.operator || 'غير محدد'}</small>
+                        </div>` : ""}
                         <div style="font-size:0.86rem; color:var(--green-text); font-weight:bold; display:flex; justify-content:space-between; align-items:center;">
                             <span>✓ خلص: ${Array.isArray(tx.items) ? tx.items.join(" • ") : "—"}</span>
-                            ${isAdmin ? `<button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="deletePaymentRecord(${tx.id})">حيد الخلاص</button>` : ''}
+                            ${adminView ? `<button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="deletePaymentRecord(${tx.id})">حيد الخلاص</button>` : ''}
                         </div>
                     </div>
                 `).join("")
@@ -1523,7 +1573,7 @@
                         <span style="font-size:0.78rem; color:#555;">التسجيل: ${formatDateDMY(s.regDate)}</span>
                     </div>
 
-                    <p style="font-size:0.82rem; font-weight:bold; margin-bottom:6px;">تواريخ العمليات المسجلة:</p>
+                    ${adminView ? `<p style="font-size:0.82rem; font-weight:bold; margin-bottom:6px;">سجل العمليات (التاريخ + الأوبيراتور):</p>` : ""}
                     ${txHtml}
 
                     <div style="background:#FAF8F2; border:1px solid #E5DFD0; border-radius:10px; padding:9px; margin-top:8px;">
@@ -1566,19 +1616,19 @@
                 box.innerHTML = `<div class="card" style="text-align:center; border-style:dashed; color:#555;">حتى واحد ما خلص فهاد التاريخ / الفترة.</div>`;
                 return;
             }
-            const isAdmin = currentUser && currentUser.role === "admin";
+            const adminView = isCurrentAdmin();
 
             box.innerHTML = list.slice().reverse().map(p => `
                 <div class="card">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span class="badge-code">${formatDateDMY(p.date)}</span>
+                        ${adminView ? `<span class="badge-code">${formatDateDMY(p.date)}</span>` : `<span></span>`}
                         <h3>${p.studentName}</h3>
                     </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
                         <p style="font-size:0.86rem; color:var(--green-text); font-weight:bold;">
-                            ✓ خلص: ${p.items.join(" • ")} <small style="color:#666; font-weight:normal;">(بواسطة: ${p.operator || 'غير محدد'})</small>
+                            ✓ خلص: ${p.items.join(" • ")} ${adminView ? `<small style="color:#666; font-weight:normal;">(الأوبيراتور: ${p.operator || 'غير محدد'})</small>` : ""}
                         </p>
-                        ${isAdmin ? `<button class="btn btn-danger" style="padding:3px 7px; font-size:0.75rem;" onclick="deletePaymentRecord(${p.id})">🗑️ حيد الخلاص</button>` : ''}
+                        ${adminView ? `<button class="btn btn-danger" style="padding:3px 7px; font-size:0.75rem;" onclick="deletePaymentRecord(${p.id})">🗑️ حيد الخلاص</button>` : ''}
                     </div>
                 </div>
             `).join("");
@@ -1871,6 +1921,7 @@
             checkLogin,
             logout,
             switchNav,
+            clearSearchInput,
             openAddUserModal,
             openEditUserModal,
             closeUserModal,
