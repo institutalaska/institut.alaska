@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Institut Alaska de Coiffure</title>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cinzel:wght@700;800&family=Montserrat:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #F8F5EC;
@@ -24,6 +24,11 @@
             --warn-text: #7A4F01;
             --maroon-btn: #7B1E26;
             --soft-green: #E8F5E9;
+
+            --dip-gold: #C89D28;
+            --dip-gold-dark: #9B7412;
+            --dip-navy: #143366;
+            --dip-crimson: #B81D24;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
@@ -120,60 +125,213 @@
         .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.84rem; }
         .input-group input, .input-group select, .input-group textarea { width: 100%; padding: 9px 10px; border: 1px solid #CCC; border-radius: 9px; font-size: 0.9rem; background: white; }
 
-        /* Single Base Image Diploma (Diplome.png) */
-        .diploma-canvas-wrap {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 1414 / 1000;
+        /* Diploma Sheet (COIFFEUR_2.pptx layout & text preserved as provided) */
+        .diploma-sheet-wrap {
+            margin-top: 12px;
             background: #FFFFFF;
-            border: 1px solid #D5D0C5;
+            padding: 6px;
             border-radius: 8px;
-            overflow: hidden;
+            overflow-x: auto;
+        }
+        .diploma-border {
+            position: relative;
+            border: 4px solid var(--dip-gold);
+            padding: 5px;
+            background: #FFFFFF;
             direction: ltr;
             text-align: left;
-            color: #111111;
-            margin-top: 12px;
+            font-family: 'Montserrat', sans-serif;
+            min-width: 460px;
         }
-        .diploma-canvas-wrap img.diploma-bg-img {
+        .diploma-inner {
+            position: relative;
+            border: 1.5px solid var(--dip-gold-dark);
+            padding: 12px 14px 32px;
+            background: radial-gradient(circle at center, rgba(246, 231, 178, 0.14) 0%, rgba(255, 255, 255, 0) 72%);
+        }
+        .corner-ornament {
             position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: fill;
-            display: block;
+            width: 34px;
+            height: 34px;
             pointer-events: none;
-            user-select: none;
         }
-        .dip-overlay-field {
-            position: absolute;
+        .corner-tl { top: 2px; left: 2px; border-top: 3px solid var(--dip-gold); border-left: 3px solid var(--dip-gold); border-top-left-radius: 10px; }
+        .corner-tr { top: 2px; right: 2px; border-top: 3px solid var(--dip-gold); border-right: 3px solid var(--dip-gold); border-top-right-radius: 10px; }
+        .corner-bl { bottom: 2px; left: 2px; border-bottom: 3px solid var(--dip-gold); border-left: 3px solid var(--dip-gold); border-bottom-left-radius: 10px; }
+        .corner-br { bottom: 2px; right: 2px; border-bottom: 3px solid var(--dip-gold); border-right: 3px solid var(--dip-gold); border-bottom-right-radius: 10px; }
+
+        .dip-top-header {
+            display: grid;
+            grid-template-columns: 1.2fr 0.6fr 1.1fr;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .dip-header-fr {
+            font-size: 0.56rem;
+            line-height: 1.28;
+            font-weight: 700;
+            color: var(--dip-navy);
+            font-family: 'Montserrat', sans-serif;
+        }
+        .dip-header-fr .dept {
+            padding-left: 10px;
+            font-style: italic;
             font-weight: 800;
-            color: #111111;
-            background: transparent;
-            white-space: nowrap;
-            line-height: 1.1;
-            font-size: clamp(7px, 2.1vw, 13px);
         }
-        .dip-f-name { top: 44.6%; left: 21.5%; }
-        .dip-f-dob { top: 48.2%; left: 15.8%; }
-        .dip-f-birthplace { top: 48.2%; left: 32.5%; }
-        .dip-f-cin { top: 51.8%; left: 26.8%; }
-        .dip-f-code { top: 55.4%; left: 37.8%; }
-        .dip-f-regdate { top: 55.4%; left: 62.5%; }
-        .dip-f-spec {
-            top: 63.0%;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #FFFFFF;
-            padding: 1px 8px;
-            font-size: clamp(7.5px, 2.25vw, 14px);
-            color: #0B2E4E;
+        .dip-emblem-center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
-        .dip-f-promo {
-            top: 66.7%;
-            left: 56.5%;
-            background: #FFFFFF;
+        .dip-emblem-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 2px solid var(--dip-gold);
+            background: linear-gradient(145deg, #FFFDF5, #F5E5B0);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--dip-crimson);
+            font-weight: 800;
+        }
+        .dip-emblem-star { font-size: 0.9rem; line-height: 1; color: #1A6B3A; }
+        .dip-emblem-tag { font-size: 0.42rem; color: var(--dip-navy); margin-top: 1px; }
+
+        .dip-header-ar {
+            direction: rtl;
+            text-align: right;
+            font-family: 'Amiri', 'Tajawal', serif;
+            font-size: 0.66rem;
+            line-height: 1.22;
+            font-weight: 700;
+            color: var(--dip-navy);
+        }
+        .dip-header-ar .sector { padding-right: 10px; font-size: 0.62rem; }
+
+        .dip-institute-banner {
+            text-align: center;
+            margin: 4px 0 5px;
+        }
+        .dip-institute-name {
+            font-family: 'Cinzel', 'Montserrat', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--dip-navy);
+        }
+        .dip-institute-sub {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.62rem;
+            font-weight: 800;
+            color: var(--dip-navy);
+        }
+        .dip-ribbon {
+            background: var(--dip-navy);
+            color: #FFFFFF;
+            text-align: center;
+            padding: 4px 8px;
+            margin: 4px auto 7px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 800;
+            border-radius: 2px;
+            box-shadow: 0 2px 0 var(--dip-gold);
+        }
+        .dip-legal {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.5rem;
+            line-height: 1.32;
+            color: #222;
+            margin-bottom: 8px;
+            padding-left: 10px;
+        }
+        .dip-body {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.62rem;
+            line-height: 1.55;
+            color: #171717;
+        }
+        .dip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 14px;
+            align-items: baseline;
+        }
+        .dip-slot {
+            font-weight: 800;
+            color: #0D2347;
+            border-bottom: 1px dotted #8E7428;
             padding: 0 4px;
-            font-size: clamp(7px, 2.05vw, 12.5px);
+            min-width: 48px;
+            display: inline-block;
+        }
+        .dip-spec-wrap {
+            text-align: center;
+            margin: 5px 0 4px;
+        }
+        .dip-spec-title {
+            font-weight: 800;
+            color: var(--dip-navy);
+            font-size: 0.66rem;
+            background: #FBF6E6;
+            border: 1px solid var(--dip-gold);
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+        .dip-promo-wrap {
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.62rem;
+            margin-top: 3px;
+        }
+        .dip-bottom {
+            margin-top: 8px;
+            display: grid;
+            grid-template-columns: 1.3fr 0.8fr;
+            gap: 8px;
+            align-items: start;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.56rem;
+        }
+        .dip-seal-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .dip-stamp {
+            border: 1.5px solid var(--dip-crimson);
+            border-radius: 6px;
+            padding: 3px 5px;
+            text-align: center;
+            color: var(--dip-crimson);
+            font-weight: 800;
+            font-size: 0.44rem;
+            line-height: 1.2;
+            transform: rotate(-7deg);
+            background: rgba(184, 29, 36, 0.04);
+        }
+        .dip-footer {
+            position: absolute;
+            left: 8px;
+            right: 8px;
+            bottom: 5px;
+            background: var(--dip-gold);
+            color: #FFFFFF;
+            text-align: center;
+            padding: 3px 6px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.52rem;
+            font-weight: 700;
+            border-radius: 2px;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 8mm;
         }
 
         @media print {
@@ -188,15 +346,19 @@
                 border: none !important;
                 background: #FFFFFF !important;
             }
-            .diploma-canvas-wrap {
-                margin: 0 !important;
-                border: none !important;
-                border-radius: 0 !important;
-                width: 100% !important;
-            }
-            .dip-overlay-field { font-size: 13pt !important; }
-            .dip-f-spec { font-size: 14pt !important; }
-            .dip-f-promo { font-size: 12.5pt !important; }
+            .diploma-sheet-wrap { margin: 0 !important; padding: 0 !important; overflow: visible !important; }
+            .diploma-border { min-width: 0 !important; width: 100% !important; border-width: 5px !important; }
+            .diploma-inner { padding: 18px 24px 44px !important; }
+            .dip-header-fr { font-size: 8.5pt !important; }
+            .dip-header-ar { font-size: 10pt !important; }
+            .dip-institute-name { font-size: 13pt !important; }
+            .dip-institute-sub { font-size: 9.5pt !important; }
+            .dip-ribbon { font-size: 10.5pt !important; }
+            .dip-legal { font-size: 7.8pt !important; }
+            .dip-body { font-size: 9.8pt !important; }
+            .dip-spec-title { font-size: 10.5pt !important; }
+            .dip-bottom { font-size: 9pt !important; }
+            .dip-footer { font-size: 8.5pt !important; }
         }
 
         .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.65); display: flex; justify-content: center; align-items: center; z-index: 200; padding: 14px; }
@@ -443,16 +605,13 @@
                 </div>
             </div>
 
-            <!-- الدبلوم (حصرياً للأدمن فقط على صورة Diplome.png) -->
+            <!-- الدبلوم (حصرياً للأدمن فقط) -->
             <div id="sec-diploma" class="section-shell hidden">
                 <div class="no-print">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                         <span id="dipCountBadge" class="count-badge">0</span>
-                        <h2>🏅 الديبلوم (Diplome.png)</h2>
+                        <h2>🏅 الديبلوم</h2>
                     </div>
-                    <p style="font-size:0.84rem; color:#444; margin-bottom:12px;">
-                        تبديل مباشر بين التخصصين فوق نفس الدبلوم مع تعمير تلقائي ومانييل للمعلومات.
-                    </p>
 
                     <div class="card">
                         <h4 style="color:var(--card-green); margin-bottom:8px;">1. اختيار المتدرب والتخصص</h4>
@@ -470,10 +629,10 @@
                         </div>
 
                         <div class="input-group" style="margin-bottom:0;">
-                            <label>التخصص (يتبدل فالبلاصة فوق نفس الدبلوم)</label>
+                            <label>التخصص</label>
                             <select id="dip_specialty" onchange="updateDiplomaPreview()">
-                                <option value="SPECIALISATION PROFESSIONNELLE EN COIFFURE MIXTE">SPECIALISATION PROFESSIONNELLE EN COIFFURE MIXTE</option>
-                                <option value="SPECIALISATION PROFESSIONNELLE EN COLORATION ET PERMANENTE">SPECIALISATION PROFESSIONNELLE EN COLORATION ET PERMANENTE</option>
+                                <option value="COIFFURE MIXTE">COIFFURE MIXTE</option>
+                                <option value="COLORATION ET PERMANENTE">COLORATION ET PERMANENTE</option>
                             </select>
                         </div>
                     </div>
@@ -496,22 +655,22 @@
                                 <input type="text" id="dip_cin" placeholder="CIN" oninput="updateDiplomaPreview()">
                             </div>
                             <div class="input-group">
-                                <label>مكان الازدياد (مانييل)</label>
+                                <label>مكان الازدياد (à)</label>
                                 <input type="text" id="dip_birthplace" placeholder="مكان الازدياد" oninput="updateDiplomaPreview()">
                             </div>
                         </div>
                         <div class="grid-2">
                             <div class="input-group">
-                                <label>تاريخ الازدياد</label>
+                                <label>تاريخ الازدياد (Né le)</label>
                                 <input type="date" id="dip_dob" oninput="updateDiplomaPreview()" onchange="updateDiplomaPreview()">
                             </div>
                             <div class="input-group">
-                                <label>تاريخ التسجيل</label>
+                                <label>تاريخ التسجيل (en date du)</label>
                                 <input type="date" id="dip_regDate" oninput="updateDiplomaPreview()" onchange="updateDiplomaPreview()">
                             </div>
                         </div>
                         <div class="input-group">
-                            <label>الموسم الدراسي (Promotion / مانييل)</label>
+                            <label>الموسم الدراسي (Promotion)</label>
                             <input type="text" id="dip_promotion" value="2025-2026" oninput="updateDiplomaPreview()">
                         </div>
 
@@ -521,16 +680,97 @@
                     </div>
                 </div>
 
-                <div class="diploma-canvas-wrap">
-                    <img class="diploma-bg-img" src="Diplome.png" alt="Diplome">
-                    <span id="ov_name" class="dip-overlay-field dip-f-name"></span>
-                    <span id="ov_dob" class="dip-overlay-field dip-f-dob"></span>
-                    <span id="ov_birthplace" class="dip-overlay-field dip-f-birthplace"></span>
-                    <span id="ov_cin" class="dip-overlay-field dip-f-cin"></span>
-                    <span id="ov_code" class="dip-overlay-field dip-f-code"></span>
-                    <span id="ov_regdate" class="dip-overlay-field dip-f-regdate"></span>
-                    <span id="ov_spec" class="dip-overlay-field dip-f-spec"></span>
-                    <span id="ov_promo" class="dip-overlay-field dip-f-promo"></span>
+                <div class="diploma-sheet-wrap">
+                    <div class="diploma-border">
+                        <div class="diploma-inner">
+                            <span class="corner-ornament corner-tl"></span>
+                            <span class="corner-ornament corner-tr"></span>
+                            <span class="corner-ornament corner-bl"></span>
+                            <span class="corner-ornament corner-br"></span>
+
+                            <div class="dip-top-header">
+                                <div class="dip-header-fr">
+                                    <div>Royaume du Maroc</div>
+                                    <div>Ministère de l'Inclusion économique,</div>
+                                    <div>de la Petite entreprise, de l'Emploi et</div>
+                                    <div>des Compétences</div>
+                                    <div class="dept">Département de la Formation<br>professionnelle</div>
+                                </div>
+
+                                <div class="dip-emblem-center">
+                                    <div class="dip-emblem-badge">
+                                        <span class="dip-emblem-star">★</span>
+                                        <span class="dip-emblem-tag">ROYAUME</span>
+                                    </div>
+                                </div>
+
+                                <div class="dip-header-ar">
+                                    <div>المملكة المغربية</div>
+                                    <div>وزاراة الإدماج الاقتصادي</div>
+                                    <div>والمقاولة الصغرى والتشغيل والكفاءات</div>
+                                    <div class="sector">قطاع التكوين المهني</div>
+                                </div>
+                            </div>
+
+                            <div class="dip-institute-banner">
+                                <div class="dip-institute-name">INSTITUT ALASKA DE COIFFURE MIXTE</div>
+                                <div class="dip-institute-sub">- ÉTABLISSEMENT PRIVÉ -</div>
+                            </div>
+
+                            <div class="dip-ribbon">DIPLÔME DE SPÉCIALISATION PROFESSIONNELLE</div>
+
+                            <div class="dip-legal">
+                                <div>Vu la loi n° 13-00 portant statut de la formation professionnelle privée promulguée par le Dahir n° 1-00-207 du 15 Safar l421 (19 mai 2000);</div>
+                                <div>Vu Le décret n° 2.00.1018 du 28 Rabii I 1422 (21 Juin 2001) pris pour l'application de la loi n° 13.00 portant statut de la Formation Professionnelle Privée;</div>
+                                <div>Vu l’autorisation d’ouverture de l’établissement délivrée le 03/05/2023 sous le n° 6/01/4/2023</div>
+                            </div>
+
+                            <div class="dip-body">
+                                <div class="dip-row">
+                                    <div>M. Mille Mme : <span id="ov_name" class="dip-slot"></span></div>
+                                </div>
+                                <div class="dip-row">
+                                    <div>Né le : <span id="ov_dob" class="dip-slot"></span></div>
+                                    <div>à : <span id="ov_birthplace" class="dip-slot"></span></div>
+                                </div>
+                                <div class="dip-row">
+                                    <div>Titulaire de la CIN n° : <span id="ov_cin" class="dip-slot"></span></div>
+                                    <div>Nationalité : MAROCAINE</div>
+                                </div>
+                                <div class="dip-row">
+                                    <div>Inscrite à l’établissement sous le n° : <span id="ov_code" class="dip-slot"></span></div>
+                                    <div>en date du : <span id="ov_regdate" class="dip-slot"></span></div>
+                                </div>
+
+                                <div class="dip-spec-wrap">
+                                    <div>A subi avec succès les épreuves pour l’obtention du Diplôme de :</div>
+                                    <div id="ov_spec" class="dip-spec-title">SPECIALISATION PROFESSIONNELLE EN COIFFURE MIXTE</div>
+                                </div>
+
+                                <div class="dip-promo-wrap">
+                                    Promotion : <span id="ov_promo" class="dip-slot">2025-2026</span>
+                                </div>
+                            </div>
+
+                            <div class="dip-bottom">
+                                <div>
+                                    <div>En foi de quoi, le présent diplôme lui a été délivré pour servir et valoir ce que de droit.</div>
+                                    <div style="margin-top:6px; font-weight:700;">Signature du Directeur de l'établissement</div>
+                                </div>
+                                <div class="dip-seal-box">
+                                    <div style="font-weight:700;">Fait à : Nador</div>
+                                    <div class="dip-stamp">
+                                        AUTORISE C PAR L'ETAT AUTIRISATION<br>
+                                        N° 6/01/4/2023
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="dip-footer">
+                                Rue Hassan II, N° 172-184, 4ème Etage, Nador - Tél : 0603 267 961
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1108,6 +1348,12 @@
             if (!iso) return "—";
             const parts = iso.split("-");
             return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+        }
+
+        function formatDateDashDMY(iso) {
+            if (!iso) return "";
+            const parts = iso.split("-");
+            return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : iso;
         }
 
         function toWaNumber(phone) {
@@ -2016,7 +2262,7 @@
                 : `<div class="archive-row" style="color:#666;">ما كاين حتى غياب مسجل.</div>`;
         }
 
-        /* ---------------- الدبلوم على صورة Diplome.png (حصرياً للأدمن) ---------------- */
+        /* ---------------- الدبلوم (حصرياً للأدمن) ---------------- */
         function fillDiplomaFromStudent(s) {
             if (!isCurrentAdmin() || !s) return;
             document.getElementById("dip_name").value = s.name || "";
@@ -2082,18 +2328,20 @@
             const codeVal = (document.getElementById("dip_code")?.value || "").trim();
             const cinVal = (document.getElementById("dip_cin")?.value || "").trim();
             const birthVal = (document.getElementById("dip_birthplace")?.value || "").trim();
-            const dobVal = formatDateDMY(document.getElementById("dip_dob")?.value || "");
-            const regVal = formatDateDMY(document.getElementById("dip_regDate")?.value || "");
-            const specVal = document.getElementById("dip_specialty")?.value || "";
+            const dobRaw = document.getElementById("dip_dob")?.value || "";
+            const regRaw = document.getElementById("dip_regDate")?.value || "";
+            const dobVal = dobRaw ? formatDateDashDMY(dobRaw) : "";
+            const regVal = regRaw ? formatDateDashDMY(regRaw) : "";
+            const specChoice = document.getElementById("dip_specialty")?.value || "COIFFURE MIXTE";
             const promoVal = (document.getElementById("dip_promotion")?.value || "").trim();
 
             document.getElementById("ov_name").textContent = nameVal;
-            document.getElementById("ov_dob").textContent = dobVal === "—" ? "" : dobVal;
+            document.getElementById("ov_dob").textContent = dobVal;
             document.getElementById("ov_birthplace").textContent = birthVal;
             document.getElementById("ov_cin").textContent = cinVal;
             document.getElementById("ov_code").textContent = codeVal;
-            document.getElementById("ov_regdate").textContent = regVal === "—" ? "" : regVal;
-            document.getElementById("ov_spec").textContent = specVal;
+            document.getElementById("ov_regdate").textContent = regVal;
+            document.getElementById("ov_spec").textContent = `SPECIALISATION PROFESSIONNELLE EN ${specChoice}`;
             document.getElementById("ov_promo").textContent = promoVal;
         }
 
