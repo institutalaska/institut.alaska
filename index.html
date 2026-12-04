@@ -364,34 +364,22 @@
                 </div>
             </div>
 
-            <!-- الدبلوم -->
-            <div id="sec-diploma" class="section-shell hidden">
+            <!-- الديبلوم والأرشيف (قسم موحد) -->
+            <div id="sec-diploma-archive" class="section-shell hidden">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <span id="dipCountBadge" class="count-badge">0</span>
-                    <h2>🏅 شكون شد الديبليوم؟</h2>
-                </div>
-                <p style="font-size:0.84rem; color:#444; margin-bottom:12px;">
-                    هاد اللائحة هما اللي تسلمو الديبليوم - هما نفسهم اللي كاينين فالأرشيف.
-                </p>
-                <div id="diplomaListBox"></div>
-            </div>
-
-            <!-- الأرشيف -->
-            <div id="sec-archive" class="section-shell hidden">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <span id="archCountBadge" class="count-badge">0</span>
-                    <h2>🗄️ اللي تسلمو الديبليوم (الأرشيف)</h2>
+                    <span id="dipArchCountBadge" class="count-badge">0</span>
+                    <h2>🏅🗄️ الديبلوم والأرشيف</h2>
                 </div>
                 <p style="font-size:0.84rem; color:#444; margin-bottom:10px;">
-                    هنا غير اللي درتي ليهم «تسلم الديبليوم؟ نعم» بالمعلومات ديالهم كاملة، وتقدر ترجعهم للنشيطين إلا غلطتي.
+                    هنا كاينين جميع المتدربين اللي تسلمو الديبليوم بالمعلومات ديالهم، تاريخ التسليم، حالة الخلاص، والملاحظات، وتقدر ترجعهم للنشيطين إلا غلطتي.
                 </p>
                 <div class="input-group">
                     <div class="search-wrap">
-                        <input type="text" id="archSearchInput" placeholder="🔍 قلب في الأرشيف: السمية، الكود، النمرة..." oninput="renderArchive()">
-                        <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('archSearchInput', () => renderArchive())">✕</button>
+                        <input type="text" id="dipArchSearchInput" placeholder="🔍 قلب في الديبلوم والأرشيف: السمية، الكود، النمرة..." oninput="renderDiplomaArchive()">
+                        <button type="button" class="clear-search-btn" title="مسح البحث" onclick="clearSearchInput('dipArchSearchInput', renderDiplomaArchive)">✕</button>
                     </div>
                 </div>
-                <div id="archiveCardsBox"></div>
+                <div id="dipArchCardsBox"></div>
             </div>
         </div>
 
@@ -401,8 +389,7 @@
             <button id="nav-students" class="nav-item" onclick="switchNav('students')">👥 المتدربين</button>
             <button id="nav-wallet" class="nav-item" onclick="switchNav('wallet')">👛 المحفظة</button>
             <button id="nav-attendance" class="nav-item" onclick="switchNav('attendance')">📋 الغياب</button>
-            <button id="nav-diploma" class="nav-item" onclick="switchNav('diploma')">🏅 الدبلوم</button>
-            <button id="nav-archive" class="nav-item" onclick="switchNav('archive')">🗄️ الأرشيف (<span id="navArchCount">0</span>)</button>
+            <button id="nav-diploma-archive" class="nav-item" onclick="switchNav('diploma-archive')">🏅 الديبلوم والأرشيف (<span id="navDipArchCount">0</span>)</button>
         </nav>
     </div>
 
@@ -479,7 +466,7 @@
             </div>
 
             <div class="card">
-                <h4 style="color:var(--card-green); margin-bottom:10px;">3. الملاحظات والدبلوم / الأرشيف</h4>
+                <h4 style="color:var(--card-green); margin-bottom:10px;">3. الملاحظات والديبلوم والأرشيف</h4>
                 <div class="input-group">
                     <label>ملاحظة</label>
                     <textarea id="f_note" rows="2" placeholder="مثلاً: ناقصاه وثيقة / يجيب ولي الأمر..."></textarea>
@@ -489,7 +476,7 @@
                     <input type="date" id="f_diplomaDate">
                 </div>
                 <label style="display:flex; align-items:center; gap:8px; font-weight:bold; font-size:0.88rem; background:#FFF9E6; padding:10px; border-radius:8px; border:1px solid var(--gold-color); cursor:pointer;">
-                    <input type="checkbox" id="f_diploma"> تسلم الديبليوم؟ نعم (ينتقل للدبلوم والأرشيف)
+                    <input type="checkbox" id="f_diploma"> تسلم الديبليوم؟ نعم (ينتقل للديبلوم والأرشيف)
                 </label>
             </div>
 
@@ -905,12 +892,12 @@
         }
 
         function switchNav(tab) {
-            const tabs = ["home", "students", "wallet", "payFlow", "attendance", "diploma", "archive"];
+            const tabs = ["home", "students", "wallet", "payFlow", "attendance", "diploma-archive"];
             tabs.forEach(t => {
                 const el = document.getElementById("sec-" + t);
                 if (el) el.classList.toggle("hidden", t !== tab);
             });
-            ["home", "students", "wallet", "attendance", "diploma", "archive"].forEach(n => {
+            ["home", "students", "wallet", "attendance", "diploma-archive"].forEach(n => {
                 const nav = document.getElementById("nav-" + n);
                 if (nav) nav.classList.toggle("active", n === tab || (tab === "payFlow" && n === "wallet"));
             });
@@ -931,18 +918,16 @@
 
         function renderEverything() {
             initLiveDateInputs();
-            const dipStudents = students.filter(s => Boolean(s.diploma));
-            document.getElementById("dipCountBadge").textContent = dipStudents.length;
-            document.getElementById("archCountBadge").textContent = dipStudents.length;
-            document.getElementById("navArchCount").textContent = dipStudents.length;
+            const dipArchStudents = students.filter(s => Boolean(s.diploma));
+            document.getElementById("dipArchCountBadge").textContent = dipArchStudents.length;
+            document.getElementById("navDipArchCount").textContent = dipArchStudents.length;
 
             renderUsersAdminSection();
             renderHome();
             renderStudentsList();
             renderWallet();
             renderAttendance();
-            renderDiploma(dipStudents);
-            renderArchive(dipStudents);
+            renderDiplomaArchive(dipArchStudents);
         }
 
         /* ---------------- التنبيهات (حسب النهار والشهر والمدة والغياب) ---------------- */
@@ -1494,7 +1479,7 @@
                 <div class="pick-item ${String(walletHistoryStudentId) === String(s.id) ? "active-pick" : ""}" onclick="selectWalletStudentHistory(${s.id})">
                     <div>
                         <strong>${s.name}</strong>
-                        <div style="font-size:0.78rem; color:#666;">التسجيل: ${formatDateDMY(s.regDate)} ${s.diploma ? "• (في الأرشيف)" : ""}</div>
+                        <div style="font-size:0.78rem; color:#666;">التسجيل: ${formatDateDMY(s.regDate)} ${s.diploma ? "• (في الديبلوم والأرشيف)" : ""}</div>
                     </div>
                     <span class="badge-code"># ${s.code}</span>
                 </div>
@@ -1828,7 +1813,7 @@
                 : `<div class="archive-row" style="color:#666;">ما كاين حتى غياب مسجل.</div>`;
         }
 
-        /* ---------------- الدبلوم والأرشيف ---------------- */
+        /* ---------------- الديبلوم والأرشيف (قسم موحد) ---------------- */
         function returnToActive(id) {
             const idx = students.findIndex(s => s.id === id);
             if (idx === -1) return;
@@ -1837,38 +1822,10 @@
             renderEverything();
         }
 
-        function renderDiploma(dipStudents) {
-            const box = document.getElementById("diplomaListBox");
-            if (!dipStudents.length) {
-                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">ما كاين حتى واحد تسلم الدبلوم دابا.</div>`;
-                return;
-            }
-            box.innerHTML = dipStudents.map(s => {
-                const wa = toWaNumber(s.phone);
-                return `
-                    <div class="card">
-                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                            <div>
-                                <h3>${s.name} <small style="color:#555;">(${s.code})</small></h3>
-                                <p style="font-size:0.82rem; color:#666; margin-top:4px;">تاريخ تسليم الديبليوم: ${formatDateDMY(s.diplomaDate)}</p>
-                            </div>
-                            <div style="display:flex; gap:6px;">
-                                ${wa ? `<a class="btn btn-whatsapp" style="padding:6px 10px; font-size:0.8rem;" target="_blank" href="https://wa.me/${wa}">واتساب</a>` : ""}
-                                <button class="btn btn-outline" style="padding:6px 10px; font-size:0.8rem;" onclick="openStudentForm('edit', ${s.id})">✏️ تعديل</button>
-                            </div>
-                        </div>
-                        <div style="margin-top:8px;">
-                            <button class="btn btn-green" style="padding:6px 12px; font-size:0.8rem;" onclick="returnToActive(${s.id})">↺ رجعو للنشيطين</button>
-                        </div>
-                    </div>
-                `;
-            }).join("");
-        }
-
-        function renderArchive(dipStudents = students.filter(s => Boolean(s.diploma))) {
-            const q = (document.getElementById("archSearchInput")?.value || "").toLowerCase().trim();
-            const box = document.getElementById("archiveCardsBox");
-            const filtered = dipStudents.filter(s => {
+        function renderDiplomaArchive(dipArchStudents = students.filter(s => Boolean(s.diploma))) {
+            const q = (document.getElementById("dipArchSearchInput")?.value || "").toLowerCase().trim();
+            const box = document.getElementById("dipArchCardsBox");
+            const filtered = dipArchStudents.filter(s => {
                 if (!q) return true;
                 return (
                     (s.name && s.name.toLowerCase().includes(q)) ||
@@ -1878,7 +1835,7 @@
             });
 
             if (!filtered.length) {
-                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">ما كاين حتى متدرب فالأرشيف.</div>`;
+                box.innerHTML = `<div class="card" style="text-align:center; color:#666;">ما كاين حتى متدرب في الديبلوم والأرشيف.</div>`;
                 return;
             }
 
@@ -1891,7 +1848,7 @@
                 return `
                     <div class="card">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                            <span class="arch-pill">تسلم الديبليوم ✓ • في الأرشيف</span>
+                            <span class="arch-pill">تسلم الديبليوم ✓ • الديبلوم والأرشيف</span>
                             <span class="badge-code"># ${s.code}</span>
                         </div>
                         <h3 style="margin-bottom:8px;">${s.name}</h3>
@@ -1961,7 +1918,7 @@
             setAttStatus,
             renderAttendance,
             returnToActive,
-            renderArchive
+            renderDiplomaArchive
         });
     </script>
 </body>
